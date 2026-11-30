@@ -2,6 +2,6 @@
 -r requirements-api.txt
 httpx==0.29.0
 pytest>=9.2.0
-pyyaml>=6.0.3
+pyyaml>=6.0.4
 pytest-cov>=7.1.0
 hypothesis>=6.170.16
