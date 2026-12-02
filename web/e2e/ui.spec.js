@@ -160,9 +160,16 @@ test.describe('the result under the board', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('after a move, the tier, its scale, the sentence and the legend are on the same screen as the board, above the Next bar', async ({ page }, testInfo) => {
-    // a position with an opening line and a pick chip, as real ones have: they push the board down, so this is the tight case
-    const by = { 1000: { a1a8: 0.1, g1g2: 0.6 }, 2200: { a1a8: 0.8, g1g2: 0.05 } };
-    const real = { ...ROOK, game: { opening: 'Scandinavian Defense: Modern Variation', eco: 'B01' }, maia: { ...ROOK.maia, by_elo: by } };
+    // A position with an opening line and a pick chip, as real ones have: they push the board down, so this is the tight case.
+    // The rook starts on a5, not a1: on a short screen the bottom rank is under the Next bar (the CI runner's fonts wrap the header to another
+    // line, and a click on a1 landed on the bar), and Playwright would scroll to reach it, which is what this test must not do.
+    const by = { 1000: { a5a8: 0.1, g1g2: 0.6 }, 2200: { a5a8: 0.8, g1g2: 0.05 } };
+    const real = {
+      ...ROOK, fen: '6k1/5ppp/8/R7/8/8/8/6K1 w - - 0 1', game: { opening: 'Scandinavian Defense: Modern Variation', eco: 'B01' },
+      evals: { a5a8: 9999, a5a7: 300, a5a2: 120, g1g2: 0, g1f1: -5 },
+      san: { a5a8: 'Ra8#', a5a7: 'Ra7', a5a2: 'Ra2', g1g2: 'Kg2', g1f1: 'Kf1' },
+      maia: { ...ROOK.maia, probs: { g1g2: 0.5, g1f1: 0.3, a5a7: 0.2 }, by_elo: by },
+    };
     await preset(page, { confirm: false });
     await serveDataset(page, Array.from({ length: 8 }, (_, i) => ({ ...real, id: `rook${i}` }))); // "Unseen only" is on: each round uses two (the one answered, and the one Next goes to)
     // the phone project also runs the sizes of a short phone (an SE is 375x667), where the result is under the fold until the page brings it up
@@ -172,10 +179,10 @@ test.describe('the result under the board', () => {
       await page.goto('/');
       await expect(page.locator('[data-sq]')).toHaveCount(64);
       await expect(page.locator('#posInfo')).not.toBeEmpty(); // the position is in
-      for (const sq of ['a1', 'a7']) { // a poor move, so the marker is not at the best end; clicked where the square is, so the page is not scrolled to it first
+      for (const sq of ['a5', 'a7']) { // a poor move, so the marker is not at the best end; clicked where the square is, so the page is not scrolled to it first
         const b = await page.locator(`[data-sq="${sq}"]`).boundingBox();
         await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-        if (sq === 'a1') await expect(page.locator('.sel')).toHaveCount(1); // the piece is selected before the second click (on a busy machine the two came too close)
+        if (sq === 'a5') await expect(page.locator('.sel')).toHaveCount(1); // the piece is selected before the second click (on a busy machine the two came too close)
       }
       await expect(page.locator('#result')).toBeVisible();
       if (await page.evaluate(() => innerWidth >= 900)) { // two columns: the panel beside the board already shows the result
