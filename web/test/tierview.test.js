@@ -50,6 +50,17 @@ test('the marker sits on the slot of your move', () => {
   assert.equal(first, 0);
 });
 
+test('quick is the badge and the bar of your move without the key, and hidden from screen readers (the result box says it in words)', () => {
+  const html = V.quick(sum, T, 'd');
+  assert.match(html, /^<div class="tier-quick" aria-hidden="true">/);
+  assert.match(html, /class="tier tier-inaccuracy"/); assert.ok(html.includes('Inaccuracy'), 'the tier is named, not only coloured');
+  assert.match(html, /class="tier-you"/); assert.match(html, /class="tier-pin"/);
+  assert.doesNotMatch(html, /figcaption|<li>|role="img"|aria-label/, 'no key, and no second description of the same bar');
+  const at = (h) => h.match(/class="tier-you" x="([\d.]+)"/)[1];
+  assert.equal(at(html), at(V.bar(sum, T, 'd')), 'the marker is where the full bar puts it');
+  assert.deepEqual(html.match(/class="tier-seg tier-(\w+)"/g), V.bar(sum, T, 'd').match(/class="tier-seg tier-(\w+)"/g), 'the same segments');
+});
+
 test('ordered puts the best tier first and ties by cost', () => {
   const o = V.ordered(sum.all);
   assert.equal(o[0], 'a'); assert.equal(o[o.length - 1], 'g');

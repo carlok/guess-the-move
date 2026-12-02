@@ -309,6 +309,51 @@ test('verdict, legend and cost bars after the reveal', async () => {
   assert.match($(exact, 'verdict').textContent, /predicted the real move/);
 });
 
+test('the tier and its scale are repeated under the board after the reveal, and go with the next position', async () => {
+  const w = await boot(dataOf(ROOK, PROMO));
+  assert.equal($(w, 'quick').hidden, true, 'nothing to show before the reveal');
+  drag(w, 'a1', 'a2');
+  const q = $(w, 'quick');
+  assert.equal(q.hidden, false);
+  assert.equal(q.querySelector('.tier-name').textContent, $(w, 'result').querySelector('.tier-line .tier-name').textContent, 'the same tier as the result box');
+  assert.ok(q.querySelector('.tier-qbar .tier-you'), 'the scale, with your move marked');
+  assert.equal(q.querySelector('[role=img], figcaption'), null, 'the result box keeps the words and the key');
+  assert.equal($(w, 'result').querySelectorAll('.tier-bar').length, 1, 'the full bar is still in the result box');
+  click(w, 'next');
+  assert.equal($(w, 'quick').hidden, true, 'gone with the next position');
+});
+
+/* jsdom has no layout: the test says where the legend, the Next bar and the board are, and what the page was asked to scroll. */
+async function revealWith({ legend, bar = [700, 70], board = [300, 400], media } = {}) {
+  const w = await boot(dataOf(ROOK, PROMO), { confirm: false, media });
+  const by = [], to = [];
+  w.scrollBy = (o) => by.push(o); w.scrollTo = (...a) => to.push(a);
+  const rect = ([top, height]) => () => ({ top, bottom: top + height, left: 0, right: 100, width: 100, height });
+  $(w, 'legend').getBoundingClientRect = rect(legend); $(w, 'actionBar').getBoundingClientRect = rect(bar); $(w, 'boardWrap').getBoundingClientRect = rect(board);
+  drag(w, 'a1', 'a2');
+  return { w, by, to };
+}
+
+test('on a small screen a result that would sit under the Next bar is brought up just above it, and the page goes back up with the next position', async () => {
+  const { w, by, to } = await revealWith({ legend: [700, 50] }); // the legend ends 50 px under the top of the bar
+  assert.equal(by.length, 1);
+  assert.equal(by[0].top, 58, 'the 50 px, and a gap of 8');
+  assert.equal(by[0].behavior, 'smooth');
+  click(w, 'next');
+  assert.deepEqual(to, [[0, 0]], 'the new position starts at the top, as the page was moved for the last result');
+  drag(w, 'a1', 'a8');
+  click(w, 'next');
+  assert.equal(to.length, 1, 'nothing moved the page for a result that was in view: nothing to undo');
+});
+
+test('the scroll for the result stops where the board would leave the top of the screen, follows reduced motion, and does nothing when the result is in view or the panel is beside the board', async () => {
+  assert.equal((await revealWith({ legend: [900, 50], board: [20, 400] })).by[0].top, 20, 'never more than the board has room above it');
+  assert.equal((await revealWith({ legend: [700, 50], media: { 'prefers-reduced-motion': true } })).by[0].behavior, 'auto');
+  assert.equal((await revealWith({ legend: [600, 50] })).by.length, 0, 'in view already');
+  assert.equal((await revealWith({ legend: [700, 50], media: { 'min-width': true } })).by.length, 0, 'two columns: the panel is in view beside the board');
+  assert.equal((await revealWith({ legend: [0, 0] })).by.length, 0, 'not drawn (focus mode): nothing to bring up');
+});
+
 test('references that chose the same move share one arrow and one pill; different moves get their own style', async () => {
   const w = await boot(dataOf(ROOK));
   drag(w, 'g1', 'g2'); // you = real = Maia's top: one arrow; Stockfish plays a1a8: another

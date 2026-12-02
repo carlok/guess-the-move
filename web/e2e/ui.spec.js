@@ -99,10 +99,11 @@ test('a failed load explains itself and offers a retry that works', async ({ pag
 
 test('no layout shift when the result appears: the board does not move or resize', async ({ page }) => {
   await open(page);
-  const before = await page.locator('#boardSvg').boundingBox();
+  // where the board is in the page, not on the screen: the page may scroll to bring the result above the Next bar, which is not a layout shift
+  const place = () => page.evaluate(() => { const b = document.getElementById('boardSvg').getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; });
+  const before = await place();
   await play(page);
-  const after = await page.locator('#boardSvg').boundingBox();
-  expect(after).toEqual(before);
+  expect(await place()).toEqual(before);
 });
 
 test('the action bar is in view before and after the reveal, and the next button leads it', async ({ page }) => {
@@ -152,6 +153,55 @@ test('the reveal draws labelled arrows with a legend, so colour is not the only 
   await expect(page.locator('#legend [data-key]')).toHaveCount(4);
   await expect(page.locator('#result .cost-bar').first()).toBeVisible();
   await expect(page.locator('#verdict')).not.toBeEmpty();
+});
+
+test.describe('the result under the board', () => {
+  // one page visits the site three times: with a service worker in control (the built site installs one) the data would come from its cache, not from the route
+  test.use({ serviceWorkers: 'block' });
+
+  test('after a move, the tier, its scale, the sentence and the legend are on the same screen as the board, above the Next bar', async ({ page }, testInfo) => {
+    // a position with an opening line and a pick chip, as real ones have: they push the board down, so this is the tight case
+    const by = { 1000: { a1a8: 0.1, g1g2: 0.6 }, 2200: { a1a8: 0.8, g1g2: 0.05 } };
+    const real = { ...ROOK, game: { opening: 'Scandinavian Defense: Modern Variation', eco: 'B01' }, maia: { ...ROOK.maia, by_elo: by } };
+    await preset(page, { confirm: false });
+    await serveDataset(page, Array.from({ length: 8 }, (_, i) => ({ ...real, id: `rook${i}` }))); // "Unseen only" is on: each round uses two (the one answered, and the one Next goes to)
+    // the phone project also runs the sizes of a short phone (an SE is 375x667), where the result is under the fold until the page brings it up
+    const sizes = testInfo.project.name === 'phone' ? [null, [375, 667], [360, 740]] : [null];
+    for (const size of sizes) {
+      if (size) await page.setViewportSize({ width: size[0], height: size[1] });
+      await page.goto('/');
+      await expect(page.locator('[data-sq]')).toHaveCount(64);
+      await expect(page.locator('#posInfo')).not.toBeEmpty(); // the position is in
+      for (const sq of ['a1', 'a7']) { // a poor move, so the marker is not at the best end; clicked where the square is, so the page is not scrolled to it first
+        const b = await page.locator(`[data-sq="${sq}"]`).boundingBox();
+        await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+        if (sq === 'a1') await expect(page.locator('.sel')).toHaveCount(1); // the piece is selected before the second click (on a busy machine the two came too close)
+      }
+      await expect(page.locator('#result')).toBeVisible();
+      if (await page.evaluate(() => innerWidth >= 900)) { // two columns: the panel beside the board already shows the result
+        await expect(page.locator('#quick')).toBeHidden();
+        continue;
+      }
+      const where = () => page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        return { board: r('#boardSvg'), quick: r('#quick'), bar: r('#quick .tier-qbar'), legend: r('#legend'), next: r('.actionbar'), vh: innerHeight, vw: innerWidth };
+      });
+      const label = size ? size.join('x') : 'default size';
+      await expect(page.locator('#quick .tier-name')).toHaveText(await page.locator('#result .tier-line .tier-name').textContent());
+      await expect.poll(async () => { const m = await where(); return m.next.top - m.legend.bottom; }, `${label}: the legend ends above the Next bar once the page has settled`).toBeGreaterThanOrEqual(0);
+      const m = await where();
+      expect(m.board.top, `${label}: the board is still on screen`).toBeGreaterThanOrEqual(-1);
+      expect(m.quick.top, `${label}: the scale is right under the board`).toBeGreaterThanOrEqual(m.board.bottom - 1);
+      expect(m.quick.top, `${label}: and close to it`).toBeLessThanOrEqual(m.board.bottom + 40);
+      expect(m.bar.width, `${label}: wide enough to read`).toBeGreaterThanOrEqual(120);
+      expect(m.bar.height, `${label}: tall enough to see`).toBeGreaterThanOrEqual(14);
+      expect(m.bar.right).toBeLessThanOrEqual(m.vw);
+      let last = -1; // let the smooth scroll finish (a tap on Next mid-scroll is fine for a person, but it makes the end position a pixel off)
+      await expect.poll(async () => { const y = await page.evaluate(() => scrollY); const still = y === last; last = y; return still; }, `${label}: the page has stopped moving`).toBe(true);
+      await page.locator('#next').click(); // the next position starts at the top again, not under the page the last result was shown on
+      await expect.poll(() => page.evaluate(() => scrollY), `${label}: back at the top`).toBe(0);
+    }
+  });
 });
 
 test('arrows are not animated under prefers-reduced-motion', async ({ page }) => {
