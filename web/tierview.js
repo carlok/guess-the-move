@@ -41,8 +41,8 @@
 
   /* One bar for the whole position: every legal move is a slot, grouped by tier from best to worst, with yours marked.
    * This is the relative scale: its widths say how many moves the position offers at each level. */
-  function bar(sum, T, yours) {
-    var moves = ordered(sum.all), n = moves.length, slot = W / n, segs = '', i, start = 0;
+  function slots(sum, yours) {
+    var moves = ordered(sum.all), n = moves.length, slot = W / n, segs = '', start = 0;
     while (start < n) {
       var tier = sum.all[moves[start]].tier, end = start;
       while (end < n && sum.all[moves[end]].tier === tier) end++;
@@ -52,12 +52,23 @@
     var at = moves.indexOf(yours), cx = (at + 0.5) * slot;
     var marker = '<rect class="tier-you" x="' + (at * slot).toFixed(1) + '" y="6" width="' + Math.max(slot, 3).toFixed(1) + '" height="26"/>' +
       '<polygon class="tier-pin" points="' + (cx - 6).toFixed(1) + ',0 ' + (cx + 6).toFixed(1) + ',0 ' + cx.toFixed(1) + ',7"/>';
+    return { n: n, svg: segs + marker };
+  }
+
+  function bar(sum, T, yours) {
+    var s = slots(sum, yours), n = s.n;
     var parts = C.TIERS.filter(function (t) { return sum.counts[t]; }).map(function (t) { return sum.counts[t] + ' ' + T.tiers[t].name; });
     var key = C.TIERS.filter(function (t) { return sum.counts[t]; }).map(function (t) {
       return '<li>' + badge(t, T) + ' <b>' + sum.counts[t] + '</b></li>';
     }).join('');
     return '<figure class="tier-card"><svg class="tier-bar" viewBox="0 0 ' + W + ' 34" preserveAspectRatio="none" role="img" aria-label="' + esc(T.tiers.barAlt(n, parts, T.tiers[sum.yours.tier].name, sum.betterThan)) + '">' +
-      segs + marker + '</svg><figcaption><ul class="tier-key">' + key + '</ul></figcaption></figure>';
+      s.svg + '</svg><figcaption><ul class="tier-key">' + key + '</ul></figcaption></figure>';
+  }
+
+  /* Your move's tier and the same scale in one row, for under the board. aria-hidden: the result box says it in words and has the key. */
+  function quick(sum, T, yours) {
+    return '<div class="tier-quick" aria-hidden="true">' + badge(sum.yours.tier, T) +
+      '<svg class="tier-qbar" viewBox="0 0 ' + W + ' 34" preserveAspectRatio="none" focusable="false">' + slots(sum, yours).svg + '</svg></div>';
   }
 
   /* Every legal move as a button (it draws the move on the board), with its tier, cost and who played or chose it. */
@@ -73,5 +84,5 @@
     return '<details class="all-moves"><summary>' + esc(T.tiers.listTitle(moves.length)) + '</summary><p class="muted small">' + esc(T.tiers.listHint) + '</p><ol class="move-list">' + items + '</ol></details>';
   }
 
-  return { badge: badge, icon: icon, bar: bar, list: list, ordered: ordered };
+  return { badge: badge, icon: icon, bar: bar, quick: quick, list: list, ordered: ordered };
 }));

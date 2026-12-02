@@ -268,6 +268,11 @@ html.focus-mode .boardwrap { border-radius: 0; box-shadow: none; }
 .tier-you { fill: none; stroke: var(--fg); stroke-width: 3; }
 .tier-pin { fill: var(--fg); }
 .tier-key { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); list-style: none; margin: var(--s-2) 0 0; padding: 0; font-size: var(--fs-sm); }
+/* Your tier and its scale under the board (the result box is far below it); in two columns the box is beside the board. */
+.tier-quick { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-2); }
+.tier-quick .tier { flex: none; font-size: var(--fs-lg); }
+.tier-qbar { flex: 1; min-width: 0; height: 28px; }
+@media (min-width: 900px) { .quick { display: none; } }
 .all-moves { border: 0; background: none; padding: 0; margin: var(--s-3) 0; }
 .all-moves summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-weight: 650; padding: 0; }
 .move-list { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow-y: auto; }

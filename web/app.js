@@ -323,10 +323,25 @@
     box.hidden = false;
 
     $('prompt').hidden = true;
+    $('quick').innerHTML = TV.quick(sum, T, r.you.uci); // under the board on a small screen (style.css), where the result box is far below it
+    $('quick').hidden = false;
     $('verdict').textContent = verdictText(r, p);
     $('verdict').hidden = false;
     $('legend').innerHTML = legendHtml(p);
     $('legend').hidden = false;
+    keepResultInView();
+  }
+
+  /* On a short phone the result under the board can end below the sticky Next bar: scroll up just enough to clear it, at most to the top of
+   * the board; not in two columns, not when it is in view. The next position goes back to the top (loadPosition). */
+  var scrolledForResult = false;
+  function keepResultInView() {
+    var l = $('legend').getBoundingClientRect();
+    if (media('(min-width: 900px)') || !l.height) return;
+    var by = Math.min(l.bottom + 8 - $('actionBar').getBoundingClientRect().top, Math.max(0, $('boardWrap').getBoundingClientRect().top));
+    if (by <= 0) return;
+    scrolledForResult = true;
+    window.scrollBy({ top: by, behavior: media('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
   }
 
   /* Draw (or stop drawing) a move picked from the list of all legal moves. */
@@ -367,7 +382,7 @@
 
   function setPrompt() {
     var p = S.pos, el = $('prompt');
-    el.hidden = false; $('verdict').hidden = true; $('legend').hidden = true;
+    el.hidden = false; $('quick').hidden = true; $('verdict').hidden = true; $('legend').hidden = true;
     if (!p) { el.textContent = ''; $('posInfo').textContent = ''; $('openingLine').hidden = true; return; }
     $('posInfo').textContent = T.posInfo(p);
     $('openingLine').hidden = !(p.game && p.game.opening);
@@ -426,6 +441,7 @@
    * stopped at the time taken and nothing is written to the history. Without it the position is a fresh attempt. */
   function loadPosition(p, review, bits, retrying) {
     setFocus(false);
+    if (scrolledForResult) { scrolledForResult = false; window.scrollTo(0, 0); } // the page was moved to show the last result
     S.cur = review ? S.trail.indexOf(review) : null;
     S.retrying = !!retrying;
     S.picked = bits === undefined ? null : bits;
