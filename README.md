@@ -26,7 +26,7 @@ Read `PROMPT.md` for the full engineering brief (goals, decisions, scoring spec,
 python3 -m http.server -d web 8000     # then open http://localhost:8000
 ```
 
-`web/data/positions.json` ships 2,000 real positions: Lichess standard rated games of 2026-09 (CC0), players rated 1200 to 2000, every legal move evaluated by Stockfish 19 at 400,000 nodes, with Maia-3 move probabilities (details in `PROMPT.md` section 14.1). All of them come from one date, so a larger and fresher set is on the backlog. The page loads `web/data/first.json` first (24 of them, about 20 KB gzipped, made by `tools/make_first.py`; `make dataset` refreshes it) so the first position can be played at once, and swaps in the full file when it arrives. Build your own set below.
+`web/data/positions.json` ships 2,361 real positions: Lichess standard rated games of September and November 2026 (CC0), players rated 1000 to 2200, every legal move evaluated by Stockfish 19 at 400,000 nodes, with Maia-3 move probabilities (details in `PROMPT.md` section 14.1). They come from the first day of each of those months, because the builder reads an archive from its start. The page loads `web/data/first.json` first (24 of them, about 20 KB gzipped, made by `tools/make_first.py`; `make dataset` refreshes it) so the first position can be played at once, and swaps in the full file when it arrives. Build your own set below.
 
 **About the data.** The source is the Lichess open database (CC0). The file stores no player names (`provenance.players_stored` is `false`), but every position keeps the link to its Lichess game, so the players can be looked up on Lichess. To have a game taken out of the set, open an issue with the position id.
 
@@ -140,6 +140,13 @@ Safety: FENs are validated with python-chess (length cap, legal and reachable po
 
 Useful flags: `--per-game`, `--min-ply/--max-ply`, `--max-abs-cp` (drop already-decided positions), `--keep-trivial`, `--seed`, `--allow-missing-elo`.
 
+To add positions to a set instead of replacing it, build them into their own file with the same engine, node count and Maia model, then merge. Positions already in the set are never changed, so people's saved history keeps working:
+
+```bash
+.venv/bin/python tools/merge_dataset.py --base web/data/positions.json --add more.json --out web/data/positions.json
+python3 tools/make_first.py && .venv/bin/python tests/gen_attack_vectors.py
+```
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` (GitHub Actions) runs four jobs on every push to `main` and every pull request, and a fifth, which publishes the site to GitHub Pages, only after those pass on a push to `main`: Python tests with coverage, the web tests (jsdom, coverage, the click-every-position test, the browser tests in Chrome, Lighthouse on the real build), the same browser tests in Firefox and WebKit (`make other-browsers`; run `cd web && npx playwright install firefox webkit` once to use it locally), and the container check. Each step is a `make` target, so the same thing runs on your machine first:
@@ -174,4 +181,4 @@ tools/engine-node/   Stockfish (npm), git-ignored
 
 ## Status
 
-The static app, the pipeline, a 2,000-position real dataset with Maia-3 data, the in-browser level estimate, the optional analysis service and the podman images are built, and GitHub Actions builds and probes the images on every pull request. Firefox and WebKit (Safari's engine) run the browser tests in CI; real Safari, real phones and screen readers are not verified. What is next is the ranked backlog in `CHANGELOG.md` and the roadmap in `PROMPT.md`. Licensed AGPL-3.0-or-later (see Licence).
+The static app, the pipeline, a real dataset of about 2,400 positions with Maia-3 data, the in-browser level estimate, the optional analysis service and the podman images are built, and GitHub Actions builds and probes the images on every pull request. Firefox and WebKit (Safari's engine) run the browser tests in CI; real Safari, real phones and screen readers are not verified. What is next is the ranked backlog in `CHANGELOG.md` and the roadmap in `PROMPT.md`. Licensed AGPL-3.0-or-later (see Licence).

@@ -258,7 +258,7 @@
           (plies ? ', seeing the last ' + plies + ' positions of the game' : '') + '.';
       },
       noMaia: 'This dataset has no human-model (Maia) data.',
-      source: function (file) { return 'Source file: ' + file + ' (CC0).'; },
+      source: function (files) { return 'Source file' + (files.indexOf(', ') < 0 ? '' : 's') + ': ' + files + ' (CC0).'; },
       built: function (iso) { return 'Built on ' + String(iso).slice(0, 10) + '.'; },
       names: 'Player names are not stored. Each result links to the original game on Lichess.',
       namesStored: 'This dataset also stores the players\' Lichess usernames.'

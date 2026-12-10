@@ -512,6 +512,12 @@ test('"The data" gives a date range, says when usernames are stored, and never c
   assert.doesNotMatch($(w, 'aboutList').textContent, /names are not stored/);
 });
 
+test('"The data" names every source file when the positions come from more than one', async () => {
+  const two = { schema: 1, meta: { demo: false, source: 'lichess_2026-09.pgn.zst, lichess_2026-11.pgn.zst', provenance: PROVENANCE }, positions: [ROOK] };
+  const w = await boot(two, { hash: '#about' });
+  assert.match($(w, 'aboutList').textContent, /Source files: lichess_2026-09\.pgn\.zst, lichess_2026-11\.pgn\.zst \(CC0\)\./);
+});
+
 test('"The data" copes with demo data that has no provenance, no rating model and no games', async () => {
   const w = await boot({ schema: 1, meta: { demo: true, engine: 'Stockfish 19', nodes: 1000 }, positions: [ROOK] }, { hash: '#about' });
   const text = $(w, 'aboutList').textContent;
