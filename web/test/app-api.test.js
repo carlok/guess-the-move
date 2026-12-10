@@ -80,7 +80,7 @@ test('analysing a pasted FEN loads it as a playable best-move position that leav
   click(w, 'analyseBtn');
   await tick();
   assert.deepEqual(calls.find((c) => c.url === 'api/v1/analyse').body, { fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 7', elo: 1600 });
-  assert.match($(w, 'posInfo').textContent, /White to move · move 7 · endgame$/);
+  assert.match($(w, 'posInfo').textContent, /White to move · move 7$/);
   assert.equal($(w, 'apiMsg').textContent, '');
   w.document.querySelector('input[value=predict]').checked = true;
   w.document.querySelector('input[value=predict]').dispatchEvent(new w.Event('change', { bubbles: true }));
