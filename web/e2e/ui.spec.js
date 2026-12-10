@@ -177,6 +177,19 @@ test.describe('the whole board is on screen when a position opens', () => {
   });
 });
 
+test('after a move, the answer comes before the controls, and the button names its key only where there is a keyboard', async ({ page }) => {
+  await open(page);
+  await play(page);
+  const m = await page.evaluate(() => {
+    const top = (s) => document.querySelector(s).getBoundingClientRect().top;
+    return { result: top('#result'), modes: top('.modes'), hint: getComputedStyle(document.getElementById('next'), '::after').content,
+      keyboard: matchMedia('(hover: hover) and (pointer: fine)').matches };
+  });
+  expect(m.result, 'the answer is above the mode choice').toBeLessThan(m.modes);
+  if (m.keyboard) expect(m.hint).toContain(' (');
+  else expect(m.hint).toBe('none');
+});
+
 test('touch targets are at least 44x44 CSS px on a phone', async ({ page }) => {
   test.skip(page.viewportSize().width > 480, 'phone layout only');
   await open(page);

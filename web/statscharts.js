@@ -153,10 +153,10 @@
       [V.kpi.time, S.medianTime === null ? '—' : clock(S.medianTime)],
       [V.kpi.streak, String(S.streak)], [V.kpi.bestStreak, String(S.bestStreak)]];
     if (opts && opts.now !== undefined) tiles.push([V.kpi.today, todayCount(history, opts.now) + (opts.goal ? '/' + opts.goal : '')]);
+    if (opts && opts.level) out += levelCard(opts.level, T, w, Math.round((opts && opts.width) || W_MAX)); // first: it is what people open this page for
     out += '<dl class="kpis">' + tiles.map(function (t) { return '<div class="kpi"><dt>' + esc(t[0]) + '</dt><dd>' + esc(t[1]) + '</dd></div>'; }).join('') + '</dl>';
 
     out += '<div class="charts">';
-    if (opts && opts.level) out += levelCard(opts.level, T, w, Math.round((opts && opts.width) || W_MAX));
     if (opts && opts.srs) out += srsCard(opts.srs, T);
     if (opts && opts.last) out += lastCard(opts.last, T);
     // quality over time

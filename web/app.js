@@ -233,7 +233,7 @@
     if (ses) { var at = ses.done ? ses.n : Math.min(ses.n, ses.rows.length + (S.revealed ? 0 : 1)); $('sessionChip').textContent = ses.challenge ? T.challenge.chip(SD.isDaily(ses.challenge.token), at, ses.n) : T.session.chip(at, ses.n); }
     $('next').textContent = ses && ses.done && S.revealed && !reviewing ? T.session.seeReport : T.next;
     $('pickChip').hidden = reviewing || S.picked === null || !S.pos;
-    if (!$('pickChip').hidden) $('pickChip').textContent = typeof S.picked === 'number' ? T.level.pickedBits(S.picked) : T.level.pickedMatch(S.picked.mode, S.picked.p);
+    if (!$('pickChip').hidden) $('pickChip').textContent = typeof S.picked === 'number' ? T.level.picked : T.level.pickedMatch(S.picked.mode, S.picked.p);
     $('focusBtn').classList.toggle('off', !S.pos || S.revealed || S.cur !== null);
     $('skip').hidden = !S.pos || S.revealed || !!(ses && ses.queue); // a challenge is the same positions for everyone: none to skip
     $('confirm').hidden = !S.pending || S.revealed;

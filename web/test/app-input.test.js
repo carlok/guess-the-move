@@ -1153,7 +1153,7 @@ test('Suggest a position goes back to the board with the position that teaches m
   assert.equal($(w, 'statsView').hidden, true);
   assert.equal(w.document.querySelector('input[name=mode]:checked').value, 'best');
   assert.equal($(w, 'pickChip').hidden, false);
-  assert.match($(w, 'pickChip').textContent, /Chosen to sharpen your estimate \(\d\.\d\d bits\)/);
+  assert.equal($(w, 'pickChip').textContent, 'Chosen to sharpen your estimate', 'in words: no amount of information, which means nothing to a player');
   assert.equal(timerText(w), '0:00');
   assert.equal($(w, 'result').hidden, true, 'a live, unanswered position');
   clock.t += 4_000; w.__intervals[0]();
@@ -1178,7 +1178,7 @@ test('sharpening the level estimate is the default way of picking; the choice is
   assert.equal($(on, 'picker').value, 'sharpen', 'the default');
   assert.equal($(on, 'pickChip').hidden, false, 'the first position is already the informative one (the other teaches nothing)');
   assert.equal($(on, 'chips').hidden, false, 'and the row that holds the chip is shown');
-  assert.match($(on, 'pickChip').textContent, /bits/);
+  assert.equal($(on, 'pickChip').textContent, 'Chosen to sharpen your estimate');
   setPicker(on, 'random');
   assert.equal(JSON.parse(on.localStorage.getItem('gtm.v1.picker')), 'random');
   const off = await boot(data, { ls: { picker: 'random' } });
@@ -1552,7 +1552,7 @@ test('a session counts ten answered positions in best-move mode, with a progress
   assert.equal(chipText(w), 'Session 2/10', 'a skipped position does not count');
   await sessionOf(w, ['bad', 'good', 'good', 'good', 'good', 'good', 'good', 'bad']); // answers 2 to 9
   assert.equal(chipText(w), 'Session 10/10', 'the tenth position is on screen');
-  assert.equal($(w, 'next').textContent, 'Next position (n)', 'not answered yet');
+  assert.equal($(w, 'next').textContent, 'Next position', 'not answered yet');
   play(w, 'a1', 'a8');
   assert.equal(chipText(w), 'Session 10/10');
   assert.equal($(w, 'next').textContent, 'See report', 'the tenth answer is on screen: Next becomes See report');
@@ -2428,4 +2428,32 @@ test('a new position, a page, or having answered all leave it; the button is not
   docKey(w, 'f'); assert.equal(inFocus(w), false, 'and f does nothing then');
   click(w, 'next'); click(w, 'back');
   assert.equal($(w, 'focusBtn').classList.contains('off'), true, 'not in a review either');
+});
+
+/* ---------- what comes first ---------- */
+
+const before = (w, a, b) => Boolean(a.compareDocumentPosition(b) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+
+test('the answer leads the panel: on a phone it is read right under the board, above the mode, session and filter controls', async () => {
+  const w = await boot(dataOf(ROOK));
+  assert.equal($(w, 'panel').firstElementChild.id, 'result');
+});
+
+test('Next and Previous say their key to assistive technology; the label has no "(n)", which a touch screen cannot press (the stylesheet adds it where there is a keyboard)', async () => {
+  const w = await boot(dataOf(ROOK, { ...ROOK, id: 'second' }));
+  play(w, 'a1', 'a8');
+  assert.equal($(w, 'next').textContent, 'Next position');
+  assert.equal($(w, 'next').getAttribute('aria-keyshortcuts'), 'n');
+  click(w, 'next');
+  assert.equal($(w, 'back').textContent, 'Previous');
+  assert.equal($(w, 'back').getAttribute('aria-keyshortcuts'), 'p');
+});
+
+test('the stats page starts with your level, then the numbers; the backup buttons come after everything', async () => {
+  const w = await boot(levelData(10), { ls: { history: [entryFor('h0', 'a1a8'), entryFor('h1', 'a1a8')] } });
+  click(w, 'statsBtn');
+  const body = $(w, 'statsBody');
+  assert.equal(body.firstElementChild, body.querySelector('.level-card'));
+  assert.ok(before(w, body.querySelector('.level-card'), body.querySelector('.kpis')), 'level, then the numbers');
+  assert.ok(before(w, body, $(w, 'exportBtn')) && before(w, body, $(w, 'importBtn')), 'backup last');
 });

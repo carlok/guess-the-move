@@ -42,13 +42,13 @@
       moreFailed: 'Could not load all the positions, so you are playing a small sample. Reload to try again.'
     },
     confirm: 'Confirm move',
-    back: 'Previous (p)',
+    back: 'Previous', // the key is added by the stylesheet, only where there is a keyboard
     retry: 'Try again',
     review: {
       chip: 'Review',
       announce: function (san, verdict) { return 'Reviewing an earlier position. You played ' + san + '. ' + verdict + ' The timer is stopped.'; }
     },
-    next: 'Next position (n)',
+    next: 'Next position',
     skip: 'Skip',
     toggleThemeToDark: 'Switch to the dark theme',
     toggleThemeToLight: 'Switch to the light theme',
@@ -198,7 +198,6 @@
       trendAlt: function (n) { return 'Your estimated rating and its 80% range after each of your ' + n + ' counted guesses.'; },
       suggest: 'Suggest a position that sharpens my estimate',
       picked: 'Chosen to sharpen your estimate',
-      pickedBits: function (b) { return 'Chosen to sharpen your estimate (' + b.toFixed(2) + ' bits)'; },
       pickedMatch: function (mode, p) { return (mode === 'harder' ? 'A bit above your level' : 'Matched to your level') + ' (about ' + Math.round(p * 100) + '% find the best move)'; }
     },
     statsView: {
