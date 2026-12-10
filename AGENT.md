@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-This file is a **routing and runbook** for automated coding agents (Cursor Cloud Agents, Claude Code, and similar). Humans should start with `README.md` and `CONTRIBUTING.md`. The engineering brief is `PROMPT.md`; if your change disagrees with it, stop and reconcile before shipping.
+This file is a **routing and runbook** for automated coding agents (Cursor Cloud Agents, Claude Code, and similar). Humans should start with `README.md` and `CONTRIBUTING.md`. `PROMPT.md` is the original brief, kept as history; `README.md` says what the app does now.
 
 ## Non-negotiables
 
@@ -37,9 +37,9 @@ Before opening a pull request, run at least **`make coverage`** and **`make test
 ## Layout
 
 ```
-PROMPT.md              engineering brief (single source of truth)
+PROMPT.md              the original brief, historical (code and tests cite its sections)
 README.md              product overview and operator docs
-CONTINUE.md            hand-off prompt for long sessions
+CONTINUE.md            hand-off prompt from 2026-11-03, historical
 pipeline/              dataset sampler, tags, build_dataset, backends
 api/                   optional Starlette analysis service (container)
 web/                   static app (no bundler): app.js, scoring.js, strings.js, e2e/, test/
@@ -57,7 +57,7 @@ containers/, Makefile, compose.yaml, deploy/quadlet/   podman images and run tar
 - **No web build step** for the app: classic scripts listed in `web/index.html`.
 - **Never invent dataset fields**; provenance belongs in `meta` from `pipeline/`.
 - **SPDX:** `AGPL-3.0-or-later` on source files (`python tools/add_spdx.py` when adding files).
-- **Changelog:** update `CHANGELOG.md` for user-visible or policy changes; `PROMPT.md` §14.1 when recording a decision or measured evidence.
+- **Changelog:** update `CHANGELOG.md` for user-visible or policy changes, decisions and measured evidence.
 - **Licence:** leave `LICENSE` and AGPL choice unchanged unless the owner explicitly asks.
 
 ## Pull requests
