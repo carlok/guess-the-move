@@ -24,9 +24,8 @@
     boardLabel: 'Chess board. Arrow keys move the cursor, Enter selects a piece and then a square.',
     demoBanner: 'Demo data: three public-domain 19th-century games, no ratings, so no human-model (Maia) data. ' +
       'Build a real set with the pipeline (see README).',
-    posInfo: function (p) {
-      return side(p.stm) + ' to move · move ' + p.move_no + ' · ' + p.phase +
-        (p.player_elo ? ' · played by a ~' + p.player_elo + ' player' : '');
+    posInfo: function (p) { // short: on a phone it shares its row with two buttons and the timer, and the board is below it
+      return side(p.stm) + ' to move · move ' + p.move_no + (p.player_elo ? ' · ~' + p.player_elo + ' player' : '');
     },
     matchCount: function (n) { return n + ' position' + (n === 1 ? '' : 's') + ' match'; },
     prompt: {

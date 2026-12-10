@@ -130,6 +130,47 @@ test('the board fits the viewport: edge to edge on a phone, within the height on
   if (width >= 1100) expect(b.y + b.height).toBeLessThanOrEqual(height);
 });
 
+test.describe('the whole board is on screen when a position opens', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('with an opening line and a chip above it, nothing of the board is under the action bar or below the fold', async ({ page }, testInfo) => {
+    // As real positions are: a rating, a long opening name and the "chosen to sharpen" chip. The test above has none of the three.
+    const by = { 1000: { a1a8: 0.1, g1g2: 0.6 }, 2200: { a1a8: 0.8, g1g2: 0.05 } };
+    const real = (i) => ({
+      ...ROOK, id: 'f' + String(i).padStart(9, '0'), player_elo: 1818, move_no: 15, phase: 'middlegame',
+      game: { opening: 'Italian Game: Giuoco Pianissimo, Italian Four Knights Variation', eco: 'C50' }, maia: { ...ROOK.maia, by_elo: by },
+    });
+    await preset(page, { confirm: false });
+    await serveDataset(page, Array.from({ length: 6 }, (_, i) => real(i)));
+    const sizes = { phone: [[390, 844], [375, 812], [375, 667], [360, 640]], tablet: [[768, 1024]] }[testInfo.project.name]
+      || (testInfo.project.name.includes('phone') ? [[390, 844]] : [[1280, 800], [1366, 768]]);
+    for (const [w, h] of sizes) {
+      const label = `${w}x${h}`;
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      await expect(page.locator('[data-sq]')).toHaveCount(64);
+      await expect(page.locator('#openingLine')).toBeVisible();
+      await expect(page.locator('#pickChip')).toBeVisible();
+      const m = await page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(document.getElementById('openingLine'));
+        return { board: r('#boardSvg'), bar: r('.actionbar'), opening: r('#openingLine'), openingText: text.getBoundingClientRect(),
+          scrolled: scrollY, vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth };
+      });
+      expect(m.scrolled, `${label}: not scrolled`).toBe(0);
+      expect(m.sw, `${label}: no horizontal scroll`).toBeLessThanOrEqual(m.vw);
+      expect(m.opening.height, `${label}: the opening is one line`).toBeLessThanOrEqual(30);
+      if (m.vw >= 900) expect(m.board.bottom, `${label}: the board ends on screen`).toBeLessThanOrEqual(m.vh);
+      else expect(m.bar.top - m.board.bottom, `${label}: room between the board and the action bar`).toBeGreaterThanOrEqual(8);
+      if (m.vw <= 480) {
+        expect(m.openingText.left, `${label}: the opening is not flush against the screen edge`).toBeGreaterThanOrEqual(12);
+        expect(m.board.width, `${label}: still edge to edge`).toBeGreaterThanOrEqual(m.vw - 1);
+      }
+    }
+  });
+});
+
 test('touch targets are at least 44x44 CSS px on a phone', async ({ page }) => {
   test.skip(page.viewportSize().width > 480, 'phone layout only');
   await open(page);

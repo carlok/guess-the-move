@@ -53,7 +53,7 @@ const $ = (w, id) => w.document.getElementById(id);
 
 test('best-move flow: select, move, reveal table, stats, storage', async () => {
   const w = await boot(dataOf(ROOK));
-  assert.match($(w, 'posInfo').textContent, /White to move.*endgame.*~1500/);
+  assert.equal($(w, 'posInfo').textContent, 'White to move · move 1 · ~1500 player');
   click(w, 'a1');
   assert.ok(w.document.querySelector('.sel'), 'selected square is highlighted');
   assert.equal(w.document.querySelectorAll('.dot, .ring').length, 2, 'two legal targets from a1');
