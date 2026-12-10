@@ -137,6 +137,13 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def slim_css(data: bytes) -> bytes:
+    """The stylesheet without its comments, which were over a fifth of its download. The source keeps them."""
+    text = re.sub(r"/\*.*?\*/", " ", data.decode("utf-8"), flags=re.S)
+    text = re.sub(r"[ \t]+$", "", text, flags=re.M)
+    return (re.sub(r"\n{2,}", "\n", text).strip() + "\n").encode("utf-8")
+
+
 def build(src: Path = WEB, out: Path = ROOT / "dist", with_meta_csp: bool = False, pages: bool = False, site_url: str = PAGES_URL) -> dict:
     """`pages`: for a host that only serves files (GitHub Pages). It implies the meta tags and adds two files that are not part of the
     build (not in version.json or the worker's list): api/healthz, which answers "unavailable", so the browser does not log a 404 for
@@ -156,6 +163,7 @@ def build(src: Path = WEB, out: Path = ROOT / "dist", with_meta_csp: bool = Fals
     if out.exists() and any(out.iterdir()) and not (out / "version.json").exists():
         raise SystemExit(f"{out} is not empty and is not a previous dist: refusing to delete it")
     blobs = {a: (src / a).read_bytes() for a in wanted}
+    blobs.update({a: slim_css(d) for a, d in blobs.items() if a.endswith(".css")})
     build_id = sha256("\n".join(f"{a}:{sha256(blobs[a])}" for a in sorted(blobs)).encode())[:10]
     stamped = ATTR.sub(lambda m: f"{m.group(1)}{m.group(2)}?v={build_id}{m.group(4)}", html)  # any query already there is replaced
     if with_meta_csp:

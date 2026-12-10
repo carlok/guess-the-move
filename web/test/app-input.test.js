@@ -1123,13 +1123,36 @@ test('with five or more first-time guesses the card shows an estimate, its range
   const strong = await boot(levelData(10), { ls: { history: hist('a1a8') } });
   click(strong, 'statsBtn');
   const card = levelText(strong), num = (w) => Number(levelText(w).querySelector('.level-big').textContent.match(/\d+/)[0]);
-  assert.match(card.querySelector('.level-range').textContent, /80% range \d+ to \d+, from your last 8 first-time guesses/);
+  assert.match(card.querySelector('.level-range').textContent, /80% range \d+ or higher, from your last 8 first-time guesses/);
   assert.equal(card.querySelectorAll('svg.chart').length, 2, 'density and trend');
   assert.ok(card.querySelector('.ch-band') && card.querySelector('.ch-area') && card.querySelector('.ch-mean'));
   const weak = await boot(levelData(10), { ls: { history: hist('g1g2') } });
   click(weak, 'statsBtn');
   assert.ok(num(strong) > num(weak) + 300, `${num(strong)} vs ${num(weak)}`);
   assert.ok(num(strong) >= 1000 && num(strong) <= 2200);
+});
+
+test('a range that reaches past 1700 is left open at the top, in the words, the description and the shading; a lower one is closed', async () => {
+  const hist = (uci) => Array.from({ length: 8 }, (_, i) => entryFor('h' + i, uci, { t: i }));
+  const bandEnd = (w) => { const r = levelText(w).querySelector('.ch-band'); return Number(r.getAttribute('x')) + Number(r.getAttribute('width')); };
+  const chartWidth = (w) => Number(levelText(w).querySelector('svg.chart').getAttribute('viewBox').split(' ')[2]);
+  const strong = await boot(levelData(10), { ls: { history: hist('a1a8') } });
+  click(strong, 'statsBtn');
+  assert.match(levelText(strong).querySelector('.level-big').textContent, /^About \d+$/);
+  assert.match(levelText(strong).querySelector('svg.chart').getAttribute('aria-label'), /80% \d+ or higher\./);
+  assert.ok(Math.abs(bandEnd(strong) - (chartWidth(strong) - 12)) < 1, 'shaded to the right edge');
+  assert.doesNotMatch(levelText(strong).innerHTML, /Infinity|NaN/);
+  const weak = await boot(levelData(10), { ls: { history: hist('g1g2') } });
+  click(weak, 'statsBtn');
+  assert.match(levelText(weak).querySelector('.level-range').textContent, /80% range \d+ to \d+, from/);
+  assert.ok(bandEnd(weak) < chartWidth(weak) - 100);
+});
+
+test('the estimate counts your last 120 first-time guesses', async () => {
+  const hist = Array.from({ length: 130 }, (_, i) => entryFor('h' + i, i % 2 ? 'a1a8' : 'g1g2', { t: i }));
+  const w = await boot(levelData(130), { ls: { history: hist } });
+  click(w, 'statsBtn');
+  assert.match(levelText(w).querySelector('.level-range').textContent, /from your last 120 first-time guesses/);
 });
 
 test('only the first time a position was seen counts, and only when it was a best-move guess', async () => {

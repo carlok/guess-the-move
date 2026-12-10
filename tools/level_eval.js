@@ -5,9 +5,11 @@
  *   node tools/level_eval.js --data web/data/positions.json --out docs/research/level-eval.json [--interp probe.json]
  *
  * 1. Real players. Every position carries a real move by a player of known rating. For a target rating R, draw N
- *    positions whose players are rated within 50 of R, treat their real moves as "guesses", and estimate. The truth is
- *    the mean rating of the drawn players. Reported per R and N: how often the 80% interval contains the truth
- *    (should be about 80%), mean absolute error, bias, interval width, and the same for the constant guess "1600".
+ *    positions whose players are rated within 50 of R (100 at the two ends, 1100 and 2100), treat their real moves as
+ *    "guesses", and estimate. The truth is the mean rating of the drawn players. Reported per R and N: how often the
+ *    80% interval contains the truth (should be about 80%), how often what the page says is true (a range past 1700 is
+ *    shown with no upper end), mean absolute error, bias, interval width, and the same for the constant guess "1600".
+ *    blur_sweep repeats this with different amounts of blur, on the same draws.
  * 2. Position choice (model-consistent simulation). A synthetic player of rating R picks moves from the model's own
  *    distribution at R. Compare drawing positions at random with drawing the one `suggest` ranks highest. This says what
  *    choosing positions is worth IF the model is right; it says nothing about real people.
@@ -32,25 +34,44 @@ function sample(list, n, rand) {
   return idx.slice(0, n).map((i) => list[i]);
 }
 
-function realPlayers(positions, rand, temperature) {
+function realPlayers(positions, rand, temperature, opts = {}) {
   const usable = positions.filter((p) => L.anchorsOf(p) && p.player_elo);
   const rows = [];
-  for (const R of [1300, 1400, 1500, 1600, 1700, 1800, 1900]) {
-    const pool = usable.filter((p) => Math.abs(p.player_elo - R) <= 50);
-    for (const N of [5, 10, 20, 40]) {
-      if (pool.length < N * 3) continue;
-      let covered = 0, abs = [], bias = [], width = [], base = [];
+  for (const R of [1100, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2100]) {
+    const half = R === 1100 || R === 2100 ? 100 : 50; // fewer players at the two ends of the data
+    const pool = usable.filter((p) => Math.abs(p.player_elo - R) <= half);
+    for (const N of opts.counts || [5, 10, 20, 40, 80, 120]) {
+      if (pool.length < N * 1.3) continue;
+      let covered = 0, shownTrue = 0, open = 0, abs = [], bias = [], width = [], base = [];
       const B = 400;
       for (let b = 0; b < B; b++) {
         const draw = sample(pool, N, rand), truth = mean(draw.map((p) => p.player_elo));
-        const s = L.summary(L.posterior(draw.map((p) => ({ pos: p, uci: p.real })), undefined, temperature));
+        const post = L.posterior(draw.map((p) => ({ pos: p, uci: p.real })), undefined, temperature);
+        const blurred = L.blur(post, opts.sigma === undefined ? L.modelError(N) : opts.sigma);
+        const s = L.summary(blurred), said = L.shown(blurred);
         if (truth >= s.lo && truth <= s.hi) covered++;
+        if (truth >= said.lo && truth <= said.hi) shownTrue++;
+        if (said.hi === Infinity) open++;
         abs.push(Math.abs(s.mean - truth)); bias.push(s.mean - truth); width.push(s.hi - s.lo); base.push(Math.abs(1600 - truth));
       }
-      rows.push({ temperature: temperature || L.TEMPERATURE, rating: R, n: N, pool: pool.length, coverage: round(100 * covered / B), mae: round(mean(abs)), bias: round(mean(bias)), width: round(mean(width)), baseline_mae: round(mean(base)) });
+      rows.push({ temperature: temperature || L.TEMPERATURE, rating: R, n: N, pool: pool.length, coverage: round(100 * covered / B), shown_true: round(100 * shownTrue / B), shown_open: round(100 * open / B),
+        mae: round(mean(abs)), bias: round(mean(bias)), width: round(mean(width)), baseline_mae: round(mean(base)) });
     }
   }
   return rows;
+}
+
+/* What the blur is worth: the same draws (same seed) with different amounts of it, averaged over players rated 1300 to 1800. */
+function blurSweep(positions, seed, counts = [40, 80, 120]) {
+  const out = [];
+  for (const sigma of [0, 50, 75, 100, 125, 150]) {
+    const rows = realPlayers(positions, rng(seed), L.TEMPERATURE, { sigma, counts }).filter((r) => r.rating >= 1300 && r.rating <= 1800);
+    for (const n of counts) {
+      const at = rows.filter((r) => r.n === n), avg = (k) => round(mean(at.map((r) => r[k])));
+      if (at.length) out.push({ sigma, n, coverage: avg('coverage'), mae: avg('mae'), width: avg('width') });
+    }
+  }
+  return out;
 }
 
 /* The synthetic player's move: one of the listed moves, or "something else", drawn from the interpolated distribution. */
@@ -119,15 +140,16 @@ function interpolation(probe) {
 
 function main() {
   const data = JSON.parse(fs.readFileSync(arg('data', 'web/data/positions.json'), 'utf8'));
-  const rand = rng(Number(arg('seed', '20261104')));
+  const seed = Number(arg('seed', '20261104')), rand = rng(seed);
   const withAnchors = data.positions.filter((p) => L.anchorsOf(p)).length;
   if (!withAnchors) { console.error('no position carries maia.by_elo'); process.exit(1); }
   const report = {
-    generated: new Date().toISOString().slice(0, 10), seed: Number(arg('seed', '20261104')), positions: data.positions.length, with_anchors: withAnchors,
+    generated: new Date().toISOString().slice(0, 10), seed, positions: data.positions.length, with_anchors: withAnchors,
     anchors: data.meta && data.meta.provenance && data.meta.provenance.maia_anchors,
     temperature: L.TEMPERATURE,
     real_players: realPlayers(data.positions, rand, L.TEMPERATURE), real_players_untempered: realPlayers(data.positions, rand, 1),
-    selection: selection(data.positions, rand)
+    selection: selection(data.positions, rand),
+    blur_sweep: blurSweep(data.positions, seed)
   };
   if (arg('interp')) report.interpolation = interpolation(JSON.parse(fs.readFileSync(arg('interp'), 'utf8')));
   const out = arg('out');
@@ -136,4 +158,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { realPlayers, selection, interpolation, drawMove, rng, sample };
+module.exports = { realPlayers, blurSweep, selection, interpolation, drawMove, rng, sample };
