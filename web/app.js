@@ -271,9 +271,10 @@
   }
 
   /* The link to the original game. On Lichess a "#<ply>" suffix opens the game at that half-move, i.e. at the position
-   * that was guessed (checked by hand on one game, 2026-11-06, not on every game page). Anything else stays as is. */
+   * that was guessed (checked by hand on one game, 2026-11-06). Newer data says /game/<id>; the suffix goes on /<id>. */
   function gameLink(p) {
-    return /^https:\/\/lichess\.org\/[A-Za-z0-9]{8,12}$/.test(p.site) && Number.isInteger(p.ply) ? p.site + '#' + p.ply : p.site;
+    var m = /^https:\/\/lichess\.org\/(?:game\/)?([A-Za-z0-9]{8,12})$/.exec(p.site);
+    return m && Number.isInteger(p.ply) ? 'https://lichess.org/' + m[1] + '#' + p.ply : p.site;
   }
 
   /* The comparison rows from the best move to the worst (lowest cost first), so it is easy to see where yours stands. At equal cost:
