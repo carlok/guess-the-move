@@ -318,6 +318,7 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: 0 var(--s-4) var(--s-2); }
 .chips .link { min-height: 32px; }
 .review-chip { white-space: nowrap; }
+#pickChip { white-space: normal; } /* a sentence, not a label: it wraps rather than run off a phone */
 
 /* Large screens: the board follows the window height (100vh minus what sits above and below it: header, position line, opening
  * line, chips, prompt) and the page container is exactly as wide as board + gap + panel + padding, so the header, the content and

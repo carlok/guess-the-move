@@ -159,13 +159,19 @@ test.describe('the whole board is on screen when a position opens', () => {
           scrolled: scrollY, vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth };
       });
       expect(m.scrolled, `${label}: not scrolled`).toBe(0);
-      expect(m.sw, `${label}: no horizontal scroll`).toBeLessThanOrEqual(m.vw);
+      expect(m.sw, `${label}: no horizontal scroll`).toBeLessThanOrEqual(w); // against w, not innerWidth: a phone widens that to fit what overflows
       expect(m.opening.height, `${label}: the opening is one line`).toBeLessThanOrEqual(30);
-      if (m.vw >= 900) expect(m.board.bottom, `${label}: the board ends on screen`).toBeLessThanOrEqual(m.vh);
+      if (w >= 900) expect(m.board.bottom, `${label}: the board ends on screen`).toBeLessThanOrEqual(m.vh);
       else expect(m.bar.top - m.board.bottom, `${label}: room between the board and the action bar`).toBeGreaterThanOrEqual(8);
-      if (m.vw <= 480) {
+      if (w <= 480) {
         expect(m.openingText.left, `${label}: the opening is not flush against the screen edge`).toBeGreaterThanOrEqual(12);
-        expect(m.board.width, `${label}: still edge to edge`).toBeGreaterThanOrEqual(m.vw - 1);
+        expect(m.board.width, `${label}: still edge to edge`).toBeGreaterThanOrEqual(w - 1);
+        // The chip's longest sentence, twice, as a stand-in for the wider fonts of Linux and Android: it wraps, it does not widen the page.
+        const wide = await page.evaluate(() => {
+          document.getElementById('pickChip').textContent = 'A bit above your level (about 45% find the best move) '.repeat(2);
+          return document.documentElement.scrollWidth;
+        });
+        expect(wide, `${label}: a long chip wraps`).toBeLessThanOrEqual(w);
       }
     }
   });
