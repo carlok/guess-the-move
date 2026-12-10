@@ -2486,3 +2486,16 @@ test('the stats page starts with your level, then the numbers; the backup button
   assert.ok(before(w, body.querySelector('.level-card'), body.querySelector('.kpis')), 'level, then the numbers');
   assert.ok(before(w, body, $(w, 'exportBtn')) && before(w, body, $(w, 'importBtn')), 'backup last');
 });
+
+test('a screen reader hears one short sentence after a move, not the whole answer: the result box is not a live region', async () => {
+  const w = await boot(dataOf(ROOK, CAPTURE));
+  const LIVE = '[aria-live], [role=status], [role=alert], [role=log]';
+  play(w, 'a1', 'a8');
+  assert.equal($(w, 'result').hidden, false);
+  assert.equal($(w, 'result').closest(LIVE), null);
+  assert.equal($(w, 'result').querySelector(LIVE), null);
+  assert.match(live(w), /^a1 to a8 played\. \S/);
+  click(w, 'next');
+  click(w, 'back');
+  assert.match(live(w), /^Reviewing an earlier position\. You played /, 'a reopened answer is announced too');
+});
