@@ -57,7 +57,7 @@ A move reveals the answer and cannot be taken back, so on touch screens the app 
 ## Tests
 
 ```bash
-python3.11 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # 3.10-3.12: maia2 (T3) does not install on 3.13+
+python3.11 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # 3.10-3.12: the Maia packages do not install on 3.13+
 (cd web && npm install)
 make test                                          # pytest + node tests
 make coverage                                      # same, plus coverage; fails below the thresholds
@@ -65,7 +65,7 @@ make mutation                                      # optional spot-check of test
 GTM_ENGINE=/opt/homebrew/bin/stockfish .venv/bin/python -m pytest -q   # + real-engine integration test
 ```
 
-What is covered: maths, tags, sampler, `build_dataset.main()` end to end (a UCI stub script stands in for the engine and a fake `maia2` module for the model, so no Stockfish or torch is needed), shared Python/JS test vectors (`tests/gen_vectors.py` regenerates them; a test fails if they drift), `hypothesis` property tests, and the DOM flows in jsdom. Thresholds live in `tools/check_coverage.py` and `web/package.json` and only ratchet up. Browser tests (`make e2e`, Playwright in the installed Chrome, no browser download) cover what jsdom cannot: real pointer geometry, touch drag, scrolling, layout at 1280x800, 768x1024 and 390x844 (touch, DPR 2), axe-core, and a smoke run against a container (`GTM_BASE_URL=http://127.0.0.1:8080`). `make lighthouse` audits the running container. Third-party pieces and icons are listed in `NOTICE`.
+What is covered: maths, tags, sampler, `build_dataset.main()` end to end (a UCI stub script stands in for the engine and fake `maia3` modules for the model, so no Stockfish or torch is needed), shared Python/JS test vectors (`tests/gen_vectors.py` regenerates them; a test fails if they drift), `hypothesis` property tests, and the DOM flows in jsdom. Thresholds live in `tools/check_coverage.py` and `web/package.json` and only ratchet up. Browser tests (`make e2e`, Playwright in the installed Chrome, no browser download) cover what jsdom cannot: real pointer geometry, touch drag, scrolling, layout at 1280x800, 768x1024 and 390x844 (touch, DPR 2), axe-core, and a smoke run against a container (`GTM_BASE_URL=http://127.0.0.1:8080`). `make lighthouse` audits the running container. Third-party pieces and icons are listed in `NOTICE`.
 
 ## Installing and offline
 
@@ -107,7 +107,7 @@ A small stateless HTTP JSON service (Starlette + uvicorn, Python 3.12) for what 
 ```bash
 make api-image WITH_MAIA=1      # official Stockfish 19 + CPU torch + Maia-3; without WITH_MAIA it serves engine evaluations only
 make api-weights                # once: downloads the Maia-3 weights (88 MB for the 23M model, from Hugging Face) into the gtm-models volume
-                                # MAIA=maia2 builds with Maia-2 instead; MAIA_MODEL=maia3-5m|maia3-79m picks another size
+                                # MAIA_MODEL=maia3-5m|maia3-79m picks another size
 make run && make run-api        # web on http://127.0.0.1:8080, api on the private "gtm" network
 podman compose --profile api up --build       # the same with compose; add --profile cache for Valkey
 ```
@@ -136,7 +136,7 @@ Safety: FENs are validated with python-chess (length cap, legal and reachable po
      --candidates 1500 --keep 400 --nodes 400000 --maia maia3
    ```
    Cost: about 2.5 s per position at 400k nodes on one core (every legal move is evaluated with MultiPV).
-4. **Maia** (`--maia maia3`, the model of the shipped set; `--maia-model maia3-23m` is the default size) needs the packages in `requirements-maia3.txt` (Python up to 3.12, pulls torch) and network access to download its weights. The older `--maia maia2` path is **untested** and is a candidate for removal; the pipeline fails loudly if a model returns anything other than legal UCI moves. Use `--maia none` (default) to build without human-model data.
+4. **Maia** (`--maia maia3`, the model of the shipped set; `--maia-model maia3-23m` is the default size) needs the packages in `requirements-maia3.txt` (Python up to 3.12, pulls torch) and network access to download its weights. The pipeline fails loudly if a model returns anything other than legal UCI moves. Use `--maia none` (default) to build without human-model data.
 
 Useful flags: `--per-game`, `--min-ply/--max-ply`, `--max-abs-cp` (drop already-decided positions), `--keep-trivial`, `--seed`, `--allow-missing-elo`.
 

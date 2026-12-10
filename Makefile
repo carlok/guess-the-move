@@ -5,7 +5,6 @@ BUILDER_IMG ?= localhost/gtm-builder:dev
 API_IMG     ?= localhost/gtm-api:dev
 NET         ?= gtm
 MODELS      ?= gtm-models
-MAIA        ?= maia3
 MAIA_MODEL  ?= maia3-23m
 PORT        ?= 8080
 WEB_NAME    ?= gtm-web
@@ -28,10 +27,10 @@ help:
 	@echo "make e2e             browser tests in Chrome; GTM_BASE_URL=http://127.0.0.1:8080 targets a running container"
 	@echo "make web-image       build $(WEB_IMG)"
 	@echo "make run             (the default: plain `make` does this) serve on http://127.0.0.1:$(PORT) (mounts web/data)"
-	@echo "make api-image      build $(API_IMG)   (add WITH_MAIA=1 for Maia-2; then 'make api-weights' once)"
+	@echo "make api-image      build $(API_IMG)   (add WITH_MAIA=1 for Maia-3; then 'make api-weights' once)"
 	@echo "make run-api         start the api next to the web container (same network, no published port)"
 	@echo "make stop"
-	@echo "make builder-image   build $(BUILDER_IMG)   (add WITH_MAIA=1 for Maia-2)"
+	@echo "make builder-image   build $(BUILDER_IMG)   (add WITH_MAIA=1 for Maia-3)"
 	@echo "make dataset PGN=/in/games.pgn.zst ARGS='--min-elo 1200 --max-elo 2000 --maia none'"
 	@echo "   PGN is a path inside $(IN) (mounted at /in) or an http(s) URL"
 
@@ -123,13 +122,12 @@ run: web-image
 	@echo "http://127.0.0.1:$(PORT)"
 
 api-image:
-	$(PODMAN) build --build-arg WITH_MAIA=$(or $(WITH_MAIA),0) --build-arg MAIA_MODE=$(if $(filter 1,$(WITH_MAIA)),$(MAIA),none) -t $(API_IMG) -f containers/api/Containerfile .
+	$(PODMAN) build --build-arg WITH_MAIA=$(or $(WITH_MAIA),0) --build-arg MAIA_MODE=$(if $(filter 1,$(WITH_MAIA)),maia3,none) -t $(API_IMG) -f containers/api/Containerfile .
 
-# One-off: download the Maia weights into the named volume the api reads (maia3: from Hugging Face, size by MAIA_MODEL;
-# maia2: about 280 MB from Google Drive, build the image with MAIA=maia2).
+# One-off: download the Maia weights (from Hugging Face, size by MAIA_MODEL) into the named volume the api reads.
 api-weights:
 	$(PODMAN) run --rm --user 10001 -e HOME=/tmp -v $(MODELS):/models $(API_IMG) \
-	  $(if $(filter maia2,$(MAIA)),python -c "from maia2 import model; model.from_pretrained('rapid', 'cpu', '/models')",python -m maia3.cache --model $(MAIA_MODEL) --cache-dir /models)
+	  python -m maia3.cache --model $(MAIA_MODEL) --cache-dir /models
 
 # The api is never published to the host: only the web container reaches it, over the $(NET) network, at /api/.
 # Needs the image from `make api-image` (not a prerequisite: it would rebuild without the arguments you gave there).

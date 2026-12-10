@@ -121,9 +121,17 @@ def test_nginx_proxies_the_api_without_needing_it_at_start():
 def test_api_container_is_unprivileged_and_does_not_bake_in_weights():
     text = read("containers/api/Containerfile")
     assert re.search(r"^USER 10001", text, flags=re.M) and "\"--factory\"" in text and "api.main:build_app" in text
-    assert "HOME=/tmp" in text, "gdown writes a cookie file under $HOME; the user has no home and the root fs is read-only"
+    assert "HOME=/tmp" in text, "libraries write under $HOME; the user has no home and the root fs is read-only"
     assert "--no-access-log" in text, "the app logs method, path and status itself; nothing else"
-    assert "from_pretrained" not in text, "the 280 MB weights belong in the /models volume"
+    assert "maia3.cache" not in text, "the weights belong in the /models volume"
+
+
+def test_the_images_install_maia3_and_nothing_still_asks_for_maia2():
+    for name in ("api", "builder"):
+        text = read(f"containers/{name}/Containerfile")
+        assert "requirements-maia3.txt" in text and "requirements-maia.txt" not in text, name
+    assert not (ROOT / "requirements-maia.txt").exists()
+    assert not re.search(r"from maia2|requirements-maia\.txt|MAIA=maia2", read("Makefile") + read("README.md"))
 
 
 def test_api_quadlet_units_share_a_private_network_with_web():

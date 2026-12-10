@@ -491,21 +491,38 @@ def test_build_app_wires_maia_and_valkey_from_the_environment(monkeypatch):
     pkg.asyncio = sub
     monkeypatch.setitem(sys.modules, "valkey", pkg)
     monkeypatch.setitem(sys.modules, "valkey.asyncio", sub)
-    maia2 = types.ModuleType("maia2")
-    maia2.model = types.SimpleNamespace(from_pretrained=lambda type, device, save_root: "M")
-    maia2.inference = types.SimpleNamespace(prepare=lambda: "P", inference_each=lambda m, p, fen, a, b: ({"f3h4": 0.9, "a2a3": 0.1}, 0.5))
-    monkeypatch.setitem(sys.modules, "maia2", maia2)
-    for k, v in {"GTM_API_ENGINE": stub, "GTM_API_ENGINES": "1", "GTM_API_MAIA": "maia2", "GTM_API_TRUST_PROXY": "1",
+
+    class FakeMaia3:
+        name = "maia3-23m"
+
+        def __init__(self, model, cache_dir):
+            pass
+
+        def probs(self, fen, elo_self, elo_oppo):
+            return {"f3h4": 0.9, "a2a3": 0.1}
+
+    import pipeline.backends as pb
+
+    monkeypatch.setattr(pb, "Maia3Backend", FakeMaia3)
+    for k, v in {"GTM_API_ENGINE": stub, "GTM_API_ENGINES": "1", "GTM_API_MAIA": "maia3", "GTM_API_TRUST_PROXY": "1",
                  "VALKEY_URL": "redis://valkey:6379", "MAIA2_HOME": "/models"}.items():
         monkeypatch.setenv(k, v)
     app = build_app()
     try:
-        assert call(app, "GET", "/healthz").json()["maia"] == "maia2-rapid"
+        assert call(app, "GET", "/healthz").json()["maia"] == "maia3-23m"
         r = post(app, "/v1/analyse", {"fen": FEN, "elo": 1500, "nodes": 500})
         assert r.status_code == 200 and r.json()["maia"]["probs"] == {"f3h4": 0.9, "a2a3": 0.1}
         assert len(store.store) == 2, "both the evaluations and the Maia distribution reached Valkey"
     finally:
         app.state.close()
+
+
+def test_build_app_says_so_when_asked_for_a_model_it_does_not_have(monkeypatch):
+    from api.main import build_app
+
+    monkeypatch.setenv("GTM_API_MAIA", "maia2")  # an old deployment: better to stop than to serve without predictions
+    with pytest.raises(ValueError, match="GTM_API_MAIA must be maia3 or none"):
+        build_app()
 
 
 def test_the_posterior_uses_the_grid_of_the_model_behind_it():

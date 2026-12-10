@@ -2,8 +2,7 @@
 """Engine backends.
 
 * StockfishBackend  - any UCI engine; scores EVERY legal move with MultiPV at a fixed node budget.
-* Maia2Backend      - human-like move probabilities via the `maia2` PyPI package (UNTESTED in the
-                      sandbox that wrote v1: its weights and torch were not reachable there).
+* Maia3Backend      - human-like move probabilities from Maia-3 (needs requirements-maia3.txt: torch and weights).
 * NullMaia          - no human model; the dataset is then built without plausibility data.
 
 A Maia backend is any object with `.name` and `.probs(fen, elo_self, elo_oppo) -> {uci: p}`. Optional attributes:
@@ -84,58 +83,16 @@ class NullMaia:
         return {}
 
 
-class Maia2Backend:
-    """Maia-2 through `pip install maia2` (Python 3.10-3.12).
-
-    API as documented in the maia2 README and confirmed against maia2 0.11.0's source (T3):
-        model.from_pretrained(type="rapid"|"blitz", device=..., save_root=...)   # weights come from Google Drive (gdown)
-        inference.prepare()
-        inference.inference_each(model, prepared, fen, elo_self, elo_oppo) -> (move_probs, win_prob)
-    `move_probs` maps UCI moves of the position as given (already mirrored back for Black) to probabilities. Ratings
-    are bucketed by maia2 itself (<1100, 1100-1199 ... 1900-1999, >=2000), so any Elo is accepted as is; `elo_range`
-    exists only to clamp deliberately.
-    """
-
-    def __init__(self, kind: str = "rapid", device: str = "cpu", elo_range: tuple[int, int] | None = None,
-                 save_root: str = "./maia2_models"):
-        from maia2 import inference, model  # lazy: heavy and optional
-
-        self.name = f"maia2-{kind}"
-        self._kind, self._save_root = kind, save_root
-        self.elo_range = elo_range
-        self._inference = inference
-        self._model = model.from_pretrained(type=kind, device=device, save_root=save_root)
-        self._prepared = inference.prepare()
-
-    def info(self) -> dict:
-        weights = os.path.join(self._save_root, f"{self._kind}_model.pt")
-        return {"family": "maia2", "model": self.name, "kind": self._kind, "package_version": metadata.version("maia2"),
-                "weights_file": f"{self._kind}_model.pt", "weights_sha256": _sha256(weights),
-                "rating_input": "bucketed by the model: <1100, nine 100-point buckets 1100-1999, >=2000; self and opponent"}
-
-    def _clamp(self, elo: int) -> int:
-        if self.elo_range is None:
-            return elo
-        lo, hi = self.elo_range
-        return max(lo, min(hi, elo))
-
-    def probs(self, fen: str, elo_self: int, elo_oppo: int) -> dict[str, float]:
-        move_probs, _win = self._inference.inference_each(
-            self._model, self._prepared, fen, self._clamp(elo_self), self._clamp(elo_oppo)
-        )
-        return {m: float(p) for m, p in move_probs.items()}
-
-
 class Maia3Backend:
     """Maia-3 (Chessformer) through the `maia3` package (https://github.com/CSSLab/maia3, AGPL-3.0; weights from Hugging Face).
 
-    Unlike Maia-2 the rating input is continuous (self and opponent, any integer 0..5000) and the model reads up to eight
+    The rating input is continuous (self and opponent, any integer 0..5000) and the model reads up to eight
     positions of the game, so `probs` takes the earlier positions as `history`. Without history the model repeats the
     current position to fill its window, which is what the package's own UCI engine does by default. Returns probabilities
     over the legal moves of the position as given (Black's moves are mirrored back), summing to 1.
 
     Internals of `maia3` are used directly (the UCI front end only exposes the top 20 moves, rounded to a thousandth).
-    The version is pinned in requirements-maia.txt for that reason."""
+    The version is pinned in requirements-maia3.txt for that reason."""
 
     uses_history = True
     grid = FINE_GRID

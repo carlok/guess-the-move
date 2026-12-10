@@ -15,11 +15,11 @@ COPY containers/common/install_stockfish.py /tmp/install_stockfish.py
 RUN python /tmp/install_stockfish.py && rm /tmp/install_stockfish.py
 
 WORKDIR /app
-COPY requirements.txt requirements-maia.txt ./
+COPY requirements.txt requirements-maia3.txt ./
 RUN pip install -r requirements.txt \
  && if [ "$WITH_MAIA" = "1" ]; then \
       pip install --index-url https://download.pytorch.org/whl/cpu torch \
-      && pip install -r requirements-maia.txt; \
+      && pip install -r requirements-maia3.txt; \
     fi
 
 COPY pipeline/ pipeline/
