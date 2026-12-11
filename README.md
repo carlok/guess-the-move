@@ -18,7 +18,7 @@ You get a real position, guess a move, and the app reveals three references and 
 - **the real move** played by a real player of known rating,
 - **Maia's move at that rating** (what a typical player of that strength would do).
 
-Read `PROMPT.md` for the full engineering brief (goals, decisions, scoring spec, roadmap). It is written to be pasted into an agent session.
+`PROMPT.md` is the brief the app was built from (goals, scoring spec, the reasons behind decisions). It is history now, kept because the code cites its sections.
 
 ## Run the app
 
@@ -169,9 +169,9 @@ GNU Affero General Public License, version 3 or (at your option) any later versi
 ## Layout
 
 ```
-PROMPT.md            engineering brief (single source of truth)
+PROMPT.md            the original brief, historical (code and tests cite its sections)
 AGENT.md             runbook for coding agents (setup, coverage, conventions)
-CONTINUE.md          ready-to-paste prompt for the next session (needs network + podman)
+CONTINUE.md          hand-off prompt from 2026-11-03, historical
 compose.yaml, Makefile, containers/, deploy/quadlet/   podman packaging
 pipeline/            PGN sampler, engine/Maia backends, tags, dataset builder, demo games
 web/                 static app: index.html, app.js, scoring.js, style.css, data/positions.json (+ data/first.json, the sample loaded first)
@@ -181,4 +181,4 @@ tools/engine-node/   Stockfish (npm), git-ignored
 
 ## Status
 
-The static app, the pipeline, a real dataset of about 2,400 positions with Maia-3 data, the in-browser level estimate, the optional analysis service and the podman images are built, and GitHub Actions builds and probes the images on every pull request. Firefox and WebKit (Safari's engine) run the browser tests in CI; real Safari, real phones and screen readers are not verified. What is next is the ranked backlog in `CHANGELOG.md` and the roadmap in `PROMPT.md`. Licensed AGPL-3.0-or-later (see Licence).
+The static app, the pipeline, a real dataset of about 2,400 positions with Maia-3 data, the in-browser level estimate, the optional analysis service and the podman images are built, and GitHub Actions builds and probes the images on every pull request. Firefox and WebKit (Safari's engine) run the browser tests in CI; real Safari, real phones and screen readers are not verified. What is left is the ranked backlog in `CHANGELOG.md`. Licensed AGPL-3.0-or-later (see Licence).

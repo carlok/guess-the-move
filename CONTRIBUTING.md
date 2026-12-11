@@ -31,7 +31,7 @@ make ci          # Python and JavaScript tests with coverage gates, the browser 
 ## Making a change
 
 1. Open an issue first for anything bigger than a fix, so we agree on the shape.
-2. Branch from `main`, keep the change focused, update `CHANGELOG.md` (and `PROMPT.md` section 14.1 when it records a decision or evidence).
+2. Branch from `main`, keep the change focused, update `CHANGELOG.md`, including any decision or measured evidence.
 3. Run `make ci`. Open a pull request; the template lists what to confirm.
 
 ## Licence
