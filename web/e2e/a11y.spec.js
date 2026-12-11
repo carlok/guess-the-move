@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 'use strict';
-/* axe-core on every state of the page, in both themes, on all three viewports. Gate: zero serious or critical
- * violations (PROMPT.md 2.2). Moderate and minor findings are printed so they are not invisible. */
+/* axe-core on every state of the page, in both themes, on all three viewports. Gate: no violation of any level. */
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { ROOK } = require('./fixtures');
@@ -15,7 +14,7 @@ async function scan(page, label) {
     const where = v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ');
     console.log(`axe [${label}] ${v.impact} ${v.id}: ${v.help} -> ${where}`);
   }
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'), `${label}: serious/critical axe violations`).toEqual([]);
+  expect(violations.map((v) => `${v.impact} ${v.id}`), `${label}: axe violations`).toEqual([]);
 }
 
 for (const theme of ['light', 'dark']) {
@@ -141,4 +140,14 @@ test('axe control: a missing alt text and low-contrast text are detected', async
   const ids = violations.map((v) => v.id);
   expect(ids).toContain('image-alt');
   expect(ids).toContain('color-contrast');
+});
+
+// The gate is every level, not only the bad ones: a "moderate" finding on its own must fail a scan.
+test('axe control: a moderate finding is enough to fail a scan', async ({ page }) => {
+  await preset(page);
+  await serveDataset(page, [ROOK]);
+  await page.goto('/');
+  await expect(page.locator('[data-sq]')).toHaveCount(64);
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div>text outside every landmark</div>'));
+  await expect(scan(page, 'control')).rejects.toThrow(/region/);
 });
