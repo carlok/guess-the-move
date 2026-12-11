@@ -234,7 +234,7 @@ test('Suggest a position leaves the stats page for the board, with a chip naming
   await page.locator('#suggestBtn').click();
   await expect(page.locator('#statsView')).toBeHidden();
   await expect(page.locator('#pickChip')).toBeVisible();
-  await expect(page.locator('#pickChip')).toContainText('bits');
+  await expect(page.locator('#pickChip')).toHaveText('Chosen to sharpen your estimate');
   await expect(page.locator('#timer')).not.toHaveText('9:99');
   await clickMove(page, 'a1a8');
   await expect(page.locator('#result')).toBeVisible();

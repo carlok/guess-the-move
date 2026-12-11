@@ -83,6 +83,7 @@
     </section>
 
     <section id="panel" class="panel" aria-label="Controls and results">
+      <div id="result" class="result" hidden aria-live="polite"></div>
       <p id="progress" class="progress muted small"></p>
       <fieldset class="modes">
         <legend>Mode</legend>
@@ -117,8 +118,6 @@
         </div>
       </details>
 
-      <div id="result" class="result" hidden aria-live="polite"></div>
-
       <details class="stats">
         <summary>Your stats</summary>
         <div id="stats"></div>
@@ -141,11 +140,11 @@
     </section>
 
     <div id="actionBar" class="actionbar">
-      <button id="back" type="button" aria-keyshortcuts="p" hidden>Previous (p)</button>
+      <button id="back" type="button" aria-keyshortcuts="p" hidden>Previous</button>
       <button id="skip" type="button">Skip</button>
       <button id="confirm" type="button" class="primary" hidden>Confirm move</button>
       <button id="tryAgain" type="button" hidden>Try again</button>
-      <button id="next" type="button" class="primary" hidden>Next position (n)</button>
+      <button id="next" type="button" class="primary" aria-keyshortcuts="n" hidden>Next position</button>
     </div>
   </main>
 
@@ -155,13 +154,13 @@
       <button id="statsBack" type="button">Back to the board</button>
     </div>
     <nav class="pagenav" aria-label="Pages"><a href="#stats">Your stats</a><a href="#settings">Settings</a><a href="#help">How it works</a><a href="#about">About</a></nav>
+    <div id="statsBody"></div>
     <div class="backup">
       <button id="exportBtn" type="button">Download my stats</button>
       <button id="importBtn" type="button">Load stats from a file</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
       <p id="backupMsg" class="muted small" role="status" aria-live="polite"></p>
     </div>
-    <div id="statsBody"></div>
   </main>
 
   <main id="settingsView" class="statsview pagebody" aria-labelledby="settingsTitle" hidden>

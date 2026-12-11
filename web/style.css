@@ -77,7 +77,7 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
 }
 .stage { grid-area: stage; } .panel { grid-area: panel; padding: 0 var(--s-4); } .actionbar { grid-area: bar; }
 .posinfo { font-weight: 600; padding: 0 var(--s-4) var(--s-2); min-height: 2em; }
-/* One line, however long the opening's name is: every row above the board is height the board cannot have. */
+/* one line: a second one would shrink the board */
 .openingline { margin: 0; padding: 0 var(--s-4) var(--s-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .boardwrap { position: relative; width: 100%; aspect-ratio: 1; }
 #boardSvg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -105,7 +105,7 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
 }
 @media (min-width: 900px) {
   #gameMain {
-    /* 222px: the header, the position line, the opening line and the chips above the board, so the whole board is on screen */
+    /* 222px: what sits above the board */
     grid-template-columns: clamp(320px, calc(100vh - 222px), var(--board-max)) minmax(300px, var(--panel-max)); justify-content: center; align-items: start; padding: 0 var(--s-4); gap: var(--s-2) var(--s-5);
     grid-template-areas: "stage bar" "stage panel"; grid-template-rows: auto 1fr; /* the extra height of the tall board column goes to the panel row, not between the Skip bar and the panel */
   }
@@ -176,7 +176,7 @@ footer { max-width: var(--page-max); margin: var(--s-5) auto var(--s-6); padding
 
 @media (max-width: 480px) {
   .topbar { padding: var(--s-1) var(--s-4); gap: var(--s-2); } .brand h1 { font-size: var(--fs-md); white-space: normal; line-height: 1.15; } .sub { display: none; }
-  .topbar-actions { gap: var(--s-1); } /* five buttons: the title wraps (to two lines, no taller than a button) before the buttons are pushed off a narrow screen */
+  .topbar-actions { gap: var(--s-1); } /* five buttons: the title wraps before they are pushed off */
   #gameMain { gap: var(--s-3); } .boardwrap { border-radius: 0; box-shadow: none; }
 }
 
@@ -233,8 +233,11 @@ html.focus-mode .boardwrap { border-radius: 0; box-shadow: none; }
 .statsview-head h2 { margin: 0; font-size: var(--fs-xl); }
 .statsview-head h2:focus { outline: none; }
 .empty { color: var(--muted); padding: var(--s-5) 0; }
-.backup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin: 0 0 var(--s-4); }
+.backup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin: var(--s-5) 0 var(--s-4); }
 .backup p { margin: 0; flex-basis: 100%; }
+#statsBody > .level-card { margin-bottom: var(--s-4); }
+/* "(n)" only where there is likely a keyboard */
+@media (hover: hover) and (pointer: fine) { .actionbar [aria-keyshortcuts]::after { content: " (" attr(aria-keyshortcuts) ")"; } }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); margin: 0 0 var(--s-5); }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-3) var(--s-4); }
 .kpi dt { color: var(--muted); font-size: var(--fs-sm); }
@@ -318,7 +321,7 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: 0 var(--s-4) var(--s-2); }
 .chips .link { min-height: 32px; }
 .review-chip { white-space: nowrap; }
-#pickChip { white-space: normal; } /* a sentence, not a label: it wraps rather than run off a phone */
+#pickChip { white-space: normal; } /* a sentence, so it wraps */
 
 /* Large screens: the board follows the window height (100vh minus what sits above and below it: header, position line, opening
  * line, chips, prompt) and the page container is exactly as wide as board + gap + panel + padding, so the header, the content and
@@ -333,10 +336,8 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 }
 @media (min-width: 2000px) { :root { --board-max: 1260px; --panel-max: 800px; } }
 
-/* The opening line and the chips fill in when the first position arrives. On the stacked layout (phone and tablet) their rows are kept,
- * and the position line is as tall empty as filled (two small lines on a phone fit beside its buttons), so the board does not jump down
- * at that moment: the layout shift Lighthouse measured on the real build. Not on the two-column desktop layout, where the board is sized to the window height and every
- * row above it takes board size. */
+/* The opening line and the chips fill in with the first position. On the stacked layout their rows are kept, so the board does
+ * not jump (layout shift, as Lighthouse measured). Not on two columns, where every row above the board makes it smaller. */
 @media (max-width: 899px) {
   .openingline { min-height: 21px; } .chips { min-height: 31px; }
   html:not(.focus-mode) .stage .openingline[hidden], html:not(.focus-mode) .stage .chips[hidden] { display: block !important; visibility: hidden; }
