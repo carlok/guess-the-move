@@ -99,6 +99,34 @@ test('summary: a point mass, a uniform posterior, and the narrowest interval', (
   assert.equal(L.summary(at({ 1300: 0.4, 1700: 0.6 })).median, 1700);
 });
 
+test('blur spreads the posterior without moving it: it still sums to one, keeps its centre and gets wider', () => {
+  const peak = { grid: L.GRID, p: L.GRID.map((r) => (r === 1600 ? 1 : 0)), used: 7, skipped: 2 };
+  const b = L.blur(peak, 100), s = L.summary(b);
+  close(sum(b.p), 1);
+  close(s.mean, 1600, 1e-6);
+  close(b.p[L.GRID.indexOf(1500)], b.p[L.GRID.indexOf(1700)]);
+  assert.ok(s.sd > 90 && s.sd < 110, `sd ${s.sd}`);
+  assert.deepEqual([b.used, b.skipped], [7, 2]);
+  assert.deepEqual(L.blur(peak, 0).p, peak.p, 'no blur: the same posterior');
+  const edge = { grid: L.GRID, p: L.GRID.map((r) => (r === 2200 ? 1 : 0)) };
+  close(sum(L.blur(edge, 200).p), 1, 1e-9); // nothing falls off the end of the grid
+});
+
+test('what is shown has no upper end once the range passes 1700', () => {
+  const at = (pairs) => ({ grid: L.GRID, p: L.GRID.map((r) => pairs[r] || 0) });
+  assert.deepEqual([L.shown(at({ 1500: 0.5, 1700: 0.5 })).lo, L.shown(at({ 1500: 0.5, 1700: 0.5 })).hi], [1500, 1700]);
+  const open = L.shown(at({ 1600: 0.5, 1750: 0.5 }));
+  assert.deepEqual([open.lo, open.hi, open.mean], [1600, Infinity, 1675]);
+});
+
+test('the estimate is the plain posterior up to 40 guesses and carries the full model error from 80', () => {
+  assert.deepEqual([5, 40, 60, 80, 120].map(L.modelError), [0, 0, 50, 100, 100]);
+  const obs = (n) => Array.from({ length: n }, (_, i) => ({ pos: HARD, uci: i % 2 ? 'best' : 'swing' }));
+  assert.deepEqual(L.estimate(obs(40)).p, L.posterior(obs(40)).p);
+  assert.deepEqual(L.estimate(obs(120)).p, L.blur(L.posterior(obs(120)), 100).p);
+  assert.ok(L.summary(L.estimate(obs(120))).sd > L.summary(L.posterior(obs(120))).sd, 'more guesses do not remove what the model gets wrong');
+});
+
 test('information: zero without anchors or when ratings agree, positive when they differ, ordered by how much they differ', () => {
   const post = L.posterior([]);
   assert.equal(L.information({ maia: null }, post), 0);

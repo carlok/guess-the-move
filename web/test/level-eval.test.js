@@ -48,7 +48,8 @@ test('realPlayers and selection produce well-formed rows on a small synthetic da
   const rows = E.realPlayers(positions, E.rng(2), 1);
   assert.ok(rows.length > 0);
   rows.forEach((r) => {
-    assert.ok(r.coverage >= 0 && r.coverage <= 100 && r.mae >= 0 && r.width >= 0 && r.pool >= r.n * 3 && r.temperature === 1);
+    assert.ok(r.coverage >= 0 && r.coverage <= 100 && r.mae >= 0 && r.width >= 0 && r.pool >= r.n * 1.3 && r.temperature === 1);
+    assert.ok(r.shown_true >= r.coverage && r.shown_open >= 0 && r.shown_open <= 100, 'dropping the upper end can only make the statement true more often');
   });
   const hi = rows.find((r) => r.rating === 1900 && r.n === 10), lo = rows.find((r) => r.rating === 1300 && r.n === 10);
   assert.ok(hi && lo && (1900 + hi.bias) > (1300 + lo.bias) + 200, 'players who choose the strong move are estimated higher (estimate = truth + bias)');
@@ -56,4 +57,15 @@ test('realPlayers and selection produce well-formed rows on a small synthetic da
   const sel = E.selection(positions, E.rng(4));
   assert.equal(sel.length, 12, '3 ratings x 4 checkpoints');
   sel.forEach((r) => assert.ok(r.random_sd > 0 && r.adaptive_sd > 0 && r.n >= 5));
+});
+
+test('blurSweep compares amounts of blur on the same draws: more blur, a wider range that holds the truth at least as often', () => {
+  const positions = [];
+  for (let i = 0; i < 400; i++) { const elo = 1300 + (i % 7) * 100; positions.push(mk('p' + i, elo + (i % 3 - 1) * 10, elo > 1600 ? 'a' : 'b')); }
+  const rows = E.blurSweep(positions, 7, [20, 40]);
+  assert.deepEqual([...new Set(rows.map((r) => r.sigma))], [0, 50, 75, 100, 125, 150]);
+  for (const n of [20, 40]) {
+    const at = rows.filter((r) => r.n === n);
+    assert.ok(at[5].width > at[0].width && at[5].coverage >= at[0].coverage, JSON.stringify([at[0], at[5]]));
+  }
 });

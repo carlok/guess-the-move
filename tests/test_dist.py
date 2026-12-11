@@ -35,6 +35,18 @@ def test_dist_has_exactly_the_files_the_page_loads_and_the_two_it_fetches(built)
     assert {"app.js", "classify.js", "tierview.js", "share.js", "report.js", "srs.js", "level.js", "style.css"} <= present
 
 
+def test_the_stylesheet_ships_without_its_comments_and_with_every_rule(built):
+    out, _ = built
+    source = (D.WEB / "style.css").read_text(encoding="utf-8")
+    shipped = (out / "style.css").read_text(encoding="utf-8")
+    assert "/*" in source and "/*" not in shipped
+    squash = lambda css: re.sub(r"\s+", "", re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+    assert squash(shipped) == squash(source), "only comments and blank space differ"
+    manifest = json.loads((out / "version.json").read_text(encoding="utf-8"))["files"]["style.css"]
+    assert manifest["sha256"] == hashlib.sha256(shipped.encode()).hexdigest(), "the manifest describes what is served"
+    assert D.slim_css(b"a{margin:0/* x */auto}\n\n/* y\n z */\nb{}\n") == b"a{margin:0 auto}\nb{}\n", "a comment still separates words"
+
+
 def test_no_development_file_can_reach_a_deploy(built):
     out, _ = built
     names = {p.name for p in out.rglob("*")}

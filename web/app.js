@@ -12,7 +12,7 @@
   var DASH = { you: 'dotted', best: 'solid', real: 'dashed', maia: 'dashdot', preview: 'solid' };
   var WIDTH = { best: 15, real: 12, maia: 11, you: 10, preview: 8 };
   var HISTORY_KEY = 'gtm.v1.history', SEEN_KEY = 'gtm.v1.seen', CONFIRM_KEY = 'gtm.v1.confirm';
-  var TRAIL_MAX = 100, LAST_KEY = 'gtm.v1.lastSession', SESSION_LEN = 10, CHALLENGE_LEN = 5, CHALLENGES_KEY = 'gtm.v1.challenges', CHALLENGES_MAX = 60, GOAL_KEY = 'gtm.v1.goal', GOALDAY_KEY = 'gtm.v1.goalday', ORIENT_KEY = 'gtm.v1.orientation', COORDS_KEY = 'gtm.v1.coords', SRS_KEY = 'gtm.v1.srs', PLAYS_KEY = 'gtm.v1.plays', SRS_ON_KEY = 'gtm.v1.srson', RETRY_GAP = 2, ADAPTIVE_KEY = 'gtm.v1.adaptive', PICKER_KEY = 'gtm.v1.picker', LEVEL_MIN = 5, LEVEL_WINDOW = 40;
+  var TRAIL_MAX = 100, LAST_KEY = 'gtm.v1.lastSession', SESSION_LEN = 10, CHALLENGE_LEN = 5, CHALLENGES_KEY = 'gtm.v1.challenges', CHALLENGES_MAX = 60, GOAL_KEY = 'gtm.v1.goal', GOALDAY_KEY = 'gtm.v1.goalday', ORIENT_KEY = 'gtm.v1.orientation', COORDS_KEY = 'gtm.v1.coords', SRS_KEY = 'gtm.v1.srs', PLAYS_KEY = 'gtm.v1.plays', SRS_ON_KEY = 'gtm.v1.srson', RETRY_GAP = 2, ADAPTIVE_KEY = 'gtm.v1.adaptive', PICKER_KEY = 'gtm.v1.picker', LEVEL_MIN = 5, LEVEL_WINDOW = 120;
   var ONBOARD_KEY = 'gtm.v1.onboarded', HISTORY_MAX = 500, SOUND_KEY = 'gtm.v1.sound', TIMER_KEY = 'gtm.v1.timer', BEEP_KEY = 'gtm.v1.beep';
   var ARROW_KEYS = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1 };
 
@@ -897,8 +897,8 @@
     if (!S.hasAnchors) return { unavailable: true };
     var obs = levelObservations(), lv = window.GTM_LEVEL;
     if (obs.length < LEVEL_MIN) return { need: LEVEL_MIN - obs.length, n: obs.length };
-    var post = lv.posterior(obs), sm = lv.summary(post), series = [];
-    for (var k = LEVEL_MIN; k <= obs.length; k++) { var s = lv.summary(lv.posterior(obs.slice(0, k))); series.push({ n: k, mean: s.mean, lo: s.lo, hi: s.hi }); }
+    var post = lv.estimate(obs), sm = lv.shown(post), series = [];
+    for (var k = LEVEL_MIN; k <= obs.length; k++) { var s = lv.shown(lv.estimate(obs.slice(0, k))); series.push({ n: k, mean: s.mean, lo: s.lo, hi: s.hi }); }
     return { n: obs.length, mean: sm.mean, lo: sm.lo, hi: sm.hi, sd: sm.sd, grid: post.grid, density: post.p, series: series };
   }
 

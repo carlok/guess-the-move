@@ -89,7 +89,7 @@
     var area = x(g[0]).toFixed(1) + ',' + (T + ph) + ' ' + pts.join(' ') + ' ' + x(g[g.length - 1]).toFixed(1) + ',' + (T + ph);
     var ticks = '';
     for (var r = R_MIN; r <= R_MAX; r += 200) ticks += '<text class="ch-tick" x="' + x(r).toFixed(1) + '" y="' + (h - 6) + '" text-anchor="' + (r === R_MIN ? 'start' : r === R_MAX ? 'end' : 'middle') + '">' + r + '</text>';
-    var band = '<rect class="ch-band" x="' + x(lv.lo).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(lv.hi) - x(lv.lo)).toFixed(1) + '" height="' + ph + '"/>';
+    var band = '<rect class="ch-band" x="' + x(lv.lo).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(Math.min(R_MAX, lv.hi)) - x(lv.lo)).toFixed(1) + '" height="' + ph + '"/>';
     return svg(w, h, label, band + '<polygon class="ch-area" points="' + area + '"/><line class="ch-mean" x1="' + x(lv.mean).toFixed(1) + '" x2="' + x(lv.mean).toFixed(1) + '" y1="' + T + '" y2="' + (T + ph) + '"/>' +
       '<line class="ch-grid" x1="' + L + '" x2="' + (w - R) + '" y1="' + (T + ph) + '" y2="' + (T + ph) + '"/>' + ticks);
   }

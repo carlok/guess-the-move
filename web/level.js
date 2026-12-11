@@ -13,8 +13,8 @@
  * expected to sharpen the estimate most.
  *
  * The likelihood is tempered: the product is raised to 1/TEMPERATURE. On real players of known rating the untempered
- * 80% interval held the truth only 72-81% of the time (docs/research/level-eval.json); 1.5 brings that to 77-89%. It is a
- * correction for a model that is not exactly right about real people, not something Bayes' rule asks for.
+ * 80% interval held the truth only about 70% of the time (docs/research/level-eval.json); 1.5 brings that to about 80%.
+ * It is a correction for a model that is not exactly right about real people, not something Bayes' rule asks for.
  *
  * Assumption, stated because it decides what the number means: you choose like a player of your rating does in a game.
  * The result is a "Lichess-equivalent" rating, never a FIDE rating. Pure functions, no DOM, no storage. */
@@ -115,6 +115,28 @@
     return { grid: GRID, p: w.map(function (v) { return v / total; }), used: used, skipped: skipped };
   }
 
+  /* The posterior spread by a Gaussian of `sigma` rating points. */
+  function blur(post, sigma) {
+    if (!sigma) return post;
+    var p = post.grid.map(function () { return 0; });
+    post.grid.forEach(function (from, i) {
+      var k = post.grid.map(function (to) { return Math.exp(-(to - from) * (to - from) / (2 * sigma * sigma)); });
+      var total = k.reduce(function (a, b) { return a + b; }, 0);
+      k.forEach(function (w, j) { p[j] += post.p[i] * w / total; });
+    });
+    return { grid: post.grid, p: p, used: post.used, skipped: post.skipped };
+  }
+
+  /* How far the model can be from a real person, which no number of guesses removes: without it, 120 guesses gave a range
+   * that held the truth 66% of the time, not 80%. Phased in from 40 guesses (none) to 80 (all). */
+  function modelError(n) { return 100 * Math.min(1, Math.max(0, (n - 40) / 40)); }
+
+  /* The estimate the page shows. */
+  function estimate(observations) {
+    var post = posterior(observations);
+    return blur(post, modelError(post.used));
+  }
+
   /* Mean, standard deviation, median and the narrowest run of grid points holding `mass` of the posterior. */
   function summary(post, mass) {
     mass = mass || 0.8;
@@ -136,6 +158,14 @@
       }
     }
     return { mean: mean, sd: Math.sqrt(v), median: median, lo: g[best.lo], hi: g[best.hi], mass: mass };
+  }
+
+  /* The summary the page shows. The model reads strong players low (1900 comes out near 1650), so a range that passes
+   * 1700 gets no upper end. */
+  function shown(post) {
+    var s = summary(post);
+    if (s.hi > 1700) s.hi = Infinity;
+    return s;
   }
 
   /* Mutual information, in bits, between the move chosen in `pos` and the rating, with the rating distributed as `post`.
@@ -179,5 +209,5 @@
     return top[Math.floor((rng || Math.random)() * top.length)];
   }
 
-  return { GRID: GRID, FLOOR: FLOOR, TEMPERATURE: TEMPERATURE, anchorsOf: anchorsOf, moveProb: moveProb, bestProb: bestProb, matchPick: matchPick, BANDS: BANDS, posterior: posterior, summary: summary, information: information, suggest: suggest };
+  return { GRID: GRID, FLOOR: FLOOR, TEMPERATURE: TEMPERATURE, anchorsOf: anchorsOf, moveProb: moveProb, bestProb: bestProb, matchPick: matchPick, BANDS: BANDS, posterior: posterior, blur: blur, modelError: modelError, estimate: estimate, summary: summary, shown: shown, information: information, suggest: suggest };
 }));
