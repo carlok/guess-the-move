@@ -80,7 +80,7 @@ test('the first position is there from the small sample while the full dataset i
   const info = await page.locator('#posInfo').textContent(), board = await page.locator('#boardSvg').boundingBox();
   release();
   await expect(page.locator('#dailyBtn')).toBeEnabled();
-  await expect(page.locator('#matchCount')).toHaveText('2000 positions match');
+  await expect(page.locator('#matchCount')).toHaveText(`${require('../data/positions.json').positions.length} positions match`);
   expect(await page.locator('#posInfo').textContent(), 'the position on the board is the same').toBe(info);
   expect(await page.locator('#boardSvg').boundingBox(), 'and the board did not move').toEqual(board);
 });

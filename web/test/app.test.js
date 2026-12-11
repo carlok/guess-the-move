@@ -159,6 +159,10 @@ test('the original game is linked, at the guessed position on Lichess and plainl
   assert.equal(a.getAttribute('href'), 'https://lichess.org/AbCd1234#24');
   assert.equal(a.textContent, 'See the original game');
   assert.equal(a.getAttribute('rel'), 'noopener noreferrer');
+  // newer Lichess exports write the game as /game/<id>: same game, linked the same way
+  const longer = await boot(dataOf({ ...ROOK, ply: 24, site: 'https://lichess.org/game/AbCd1234' }));
+  click(longer, 'a1'); click(longer, 'a8');
+  assert.equal($(longer, 'result').querySelector('a:not(#reportIssue)').getAttribute('href'), 'https://lichess.org/AbCd1234#24');
   const other = await boot(dataOf({ ...ROOK, ply: 24, site: 'https://example.org/game/1' }));
   click(other, 'a1'); click(other, 'a8');
   assert.equal($(other, 'result').querySelector('a:not(#reportIssue)').getAttribute('href'), 'https://example.org/game/1');
