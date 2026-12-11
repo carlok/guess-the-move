@@ -24,8 +24,8 @@ import chess.pgn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pipeline.backends import Maia2Backend, Maia3Backend  # noqa: E402
-from pipeline.estimator import GRID, bucket, credible_interval, posterior, uniform_prior  # noqa: E402
+from pipeline.backends import Maia3Backend  # noqa: E402
+from pipeline.estimator import credible_interval, posterior, uniform_prior  # noqa: E402
 from pipeline.sampler import _elo, open_text  # noqa: E402
 
 NS = (5, 10, 20, 30)
@@ -50,9 +50,7 @@ def main() -> int:
     ap.add_argument("--skip-games", type=int, default=200000)
     ap.add_argument("--read-games", type=int, default=30000, help="games to read after the skipped ones")
     ap.add_argument("--players", type=int, default=150)
-    ap.add_argument("--maia", default="maia2", choices=["maia2", "maia3"])
     ap.add_argument("--maia-model", default="maia3-23m")
-    ap.add_argument("--kind", default="rapid")
     ap.add_argument("--maia-home", default="./maia2_models")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
@@ -79,12 +77,10 @@ def main() -> int:
                 players.append((me, opp, moves[: max(NS)]))
     print(f"{len(players)} held-out players (games {args.skip_games}+)", file=sys.stderr)
 
-    maia = (Maia3Backend(model=args.maia_model, cache_dir=args.maia_home) if args.maia == "maia3"
-            else Maia2Backend(kind=args.kind, save_root=args.maia_home))
-    grid = getattr(maia, "grid", GRID)
-    use_history = getattr(maia, "uses_history", False)
+    maia = Maia3Backend(model=args.maia_model, cache_dir=args.maia_home)
+    grid = maia.grid
     prior = uniform_prior(grid)
-    nearest = (lambda e: min(grid, key=lambda g: abs(g - e))) if args.maia == "maia3" else bucket
+    nearest = lambda e: min(grid, key=lambda g: abs(g - e))
     cover = {n: [] for n in NS}
     width = {n: [] for n in NS}
     err = {n: [] for n in NS}
@@ -93,7 +89,7 @@ def main() -> int:
     for k, (me, opp, moves) in enumerate(players):
         obs = []
         for fen, mv, hist in moves:
-            by = {e: (maia.probs(fen, e, opp, history=hist) if use_history else maia.probs(fen, e, opp)) for e in grid}
+            by = {e: maia.probs(fen, e, opp, history=hist) for e in grid}
             obs.append({"move": mv, "probs": by})
             if k < 20:  # size of what a by-Elo table would add to one position
                 tiny = lambda d: {m: round(p, 3) for m, p in d.items() if p >= 0.001}

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The dataset CLI end to end: PGN file in, schema-1 JSON out.
 
-The engine is the UCI stub (tests/fixtures/uci_stub.py) and Maia is a fake injected in place of Maia2Backend,
+The engine is the UCI stub (tests/fixtures/uci_stub.py) and Maia is a fake injected in place of Maia3Backend,
 so no Stockfish, torch or network is needed. Real engine / real Maia runs are reported separately.
 """
 
@@ -59,19 +59,25 @@ def test_builds_a_valid_dataset_without_maia(tmp_path, capsys):
 def test_a_maia_backend_adds_probabilities_in_the_players_frame(tmp_path, monkeypatch):
     made = []
 
-    class FakeMaia2(FakeMaia):
-        def __init__(self, kind="rapid", save_root=None):
+    class FakeMaia3(FakeMaia):
+        def __init__(self, model="maia3-23m", cache_dir=None):
             super().__init__()
-            self.name = f"fake-maia2-{kind}"
-            made.append((kind, save_root))
+            self.name = f"fake-{model}"
+            made.append((model, cache_dir))
 
-    monkeypatch.setattr(pipeline.backends, "Maia2Backend", FakeMaia2)
-    rc, out = run(tmp_path, "--maia", "maia2", "--maia-kind", "blitz", "--maia-home", str(tmp_path / "w"))
-    assert rc == 0 and made == [("blitz", str(tmp_path / "w"))]
+    monkeypatch.setattr(pipeline.backends, "Maia3Backend", FakeMaia3)
+    rc, out = run(tmp_path, "--maia", "maia3", "--maia-model", "maia3-5m", "--maia-home", str(tmp_path / "w"), "--maia-anchors", "none")
+    assert rc == 0 and made == [("maia3-5m", str(tmp_path / "w"))]
     data = json.loads(out.read_text())
     check_dataset(data)
-    assert data["meta"]["maia"] == "fake-maia2-blitz"
+    assert data["meta"]["maia"] == "fake-maia3-5m"
     assert all(p["maia"]["elo"] == p["player_elo"] for p in data["positions"])
+
+
+def test_maia2_is_refused_before_any_work_starts(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        run(tmp_path, "--maia", "maia2")
+    assert "invalid choice: 'maia2'" in capsys.readouterr().err
 
 
 def test_same_seed_same_positions_and_demo_flag(tmp_path):

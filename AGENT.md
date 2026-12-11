@@ -10,7 +10,7 @@ This file is a **routing and runbook** for automated coding agents (Cursor Cloud
 
 ## Setup
 
-Python **3.10–3.12** (Maia-2 tooling does not install on 3.13+). Node **22** (matches CI).
+Python **3.10–3.12** (the Maia tooling does not install on 3.13+). Node **22** (matches CI).
 
 ```bash
 python3 -m venv .venv

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Engine and human-model backends, exercised without Stockfish or torch.
 
-The UCI stub (tests/fixtures/uci_stub.py) stands in for a real engine; a fake `maia2` module stands in for
-the model. What a real engine or real Maia weights add is checked separately (GTM_ENGINE, CONTINUE.md T3).
+The UCI stub (tests/fixtures/uci_stub.py) stands in for a real engine; fake `maia3` modules stand in for
+the model. What a real engine or real Maia weights add is checked separately (GTM_ENGINE, tests/test_maia3_real.py).
 """
 
 import math
@@ -14,7 +14,7 @@ from pathlib import Path
 import chess
 import pytest
 
-from pipeline.backends import Maia2Backend, Maia3Backend, NullMaia, StockfishBackend
+from pipeline.backends import Maia3Backend, NullMaia, StockfishBackend
 from pipeline.estimator import FINE_GRID
 
 STUB = [sys.executable, str(Path(__file__).parent / "fixtures" / "uci_stub.py")]
@@ -86,47 +86,6 @@ def test_an_info_line_without_a_pv_is_not_trusted_and_the_move_is_searched_alone
 def test_null_maia_has_no_name_and_no_probabilities():
     assert NullMaia.name is None
     assert NullMaia().probs(FEN, 1500, 1500) == {}
-
-
-@pytest.fixture
-def fake_maia2(monkeypatch):
-    seen = {}
-
-    def from_pretrained(type, device, save_root="./maia2_models"):
-        seen["load"] = (type, device, save_root)
-        return "MODEL"
-
-    def inference_each(model, prepared, fen, elo_self, elo_oppo):
-        seen["each"] = (model, prepared, fen, elo_self, elo_oppo)
-        return {"f3h4": Fraction(1, 2), "a2a3": Fraction(1, 4)}, 0.5
-
-    pkg = types.ModuleType("maia2")
-    pkg.model = types.SimpleNamespace(from_pretrained=from_pretrained)
-    pkg.inference = types.SimpleNamespace(prepare=lambda: "PREPARED", inference_each=inference_each)
-    monkeypatch.setitem(sys.modules, "maia2", pkg)
-    return seen
-
-
-def test_maia2_backend_passes_the_real_elo_self_before_opponent_and_floats_the_probabilities(fake_maia2):
-    # maia2 itself maps any rating to one of its buckets (<1100, 1100-1199 ... 1900-1999, >=2000): no clamp is needed
-    m = Maia2Backend(kind="blitz", device="cpu")
-    assert m.name == "maia2-blitz" and fake_maia2["load"] == ("blitz", "cpu", "./maia2_models")
-    probs = m.probs(FEN, 900, 2500)
-    assert fake_maia2["each"] == ("MODEL", "PREPARED", FEN, 900, 2500)
-    assert probs == {"f3h4": 0.5, "a2a3": 0.25}
-    assert all(type(p) is float for p in probs.values())
-
-
-def test_maia2_backend_keeps_its_weights_where_it_is_told(fake_maia2, tmp_path):
-    Maia2Backend(save_root=str(tmp_path / "models"))
-    assert fake_maia2["load"][2] == str(tmp_path / "models")
-
-
-def test_maia2_backend_can_still_clamp_when_asked(fake_maia2):
-    m = Maia2Backend(elo_range=(1000, 1500))
-    m.probs(FEN, 1700, 1200)
-    assert fake_maia2["each"][3:] == (1500, 1200)
-    assert m.name == "maia2-rapid"
 
 
 # --- Maia-3 through fake `maia3` modules: the vocabulary mapping, Black's mirror, history and ratings -------------------------
@@ -222,7 +181,7 @@ def test_maia3_backend_feeds_the_model_the_earlier_positions_oldest_first_capped
     assert fake_maia3["window"] == [chess.STARTING_FEN], "no history: just the current position (the model pads it itself)"
 
 
-def test_backends_describe_themselves_for_the_dataset_provenance(backend, fake_maia2, fake_maia3, tmp_path, monkeypatch):
+def test_backends_describe_themselves_for_the_dataset_provenance(backend, fake_maia3, tmp_path, monkeypatch):
     info = backend(nodes=1234).info()
     assert info == {"name": "StubFish 1.0", "author": None, "nodes": 1234, "hash_mb": 64, "threads": 1,
                     "multipv": "every legal move", "analysis": "fixed node budget, side-to-move point of view, mate = +-(10000 - distance)"}
@@ -230,14 +189,7 @@ def test_backends_describe_themselves_for_the_dataset_provenance(backend, fake_m
 
     import importlib.metadata as md
 
-    monkeypatch.setattr(md, "version", lambda name: {"maia2": "0.11.0", "maia3": "0.1.0"}[name])
-    weights = tmp_path / "rapid_model.pt"
-    weights.write_bytes(b"weights")
-    m2 = Maia2Backend(kind="rapid", save_root=str(tmp_path)).info()
-    assert m2["family"] == "maia2" and m2["model"] == "maia2-rapid" and m2["package_version"] == "0.11.0"
-    assert m2["weights_file"] == "rapid_model.pt" and len(m2["weights_sha256"]) == 64 and "1100" in m2["rating_input"]
-    assert Maia2Backend(kind="blitz", save_root=str(tmp_path)).info()["weights_sha256"] is None, "no file, no hash"
-
+    monkeypatch.setattr(md, "version", lambda name: {"maia3": "0.1.0"}[name])
     ckpt = tmp_path / "maia3-23m.pt"
     ckpt.write_bytes(b"checkpoint")
     fake_maia3["checkpoint"] = str(ckpt)
@@ -246,3 +198,5 @@ def test_backends_describe_themselves_for_the_dataset_provenance(backend, fake_m
     assert m3["checkpoint"] == "maia3-23m.pt" and len(m3["checkpoint_sha256"]) == 64
     assert m3["history_plies"] == 8 and m3["package_commit"] in (ROOT_REQ := (Path(__file__).parent.parent / "requirements-maia3.txt").read_text())
     assert "continuous" in m3["rating_input"]
+    fake_maia3["checkpoint"] = str(tmp_path / "gone.pt")
+    assert Maia3Backend(model="maia3-23m").info()["checkpoint_sha256"] is None, "no file, no hash"

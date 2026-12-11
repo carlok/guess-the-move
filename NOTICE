@@ -48,7 +48,6 @@ Maia-3 (https://github.com/CSSLab/maia3, GNU AGPL v3): the `maia3` package and t
 Not bundled, used when you run the pipeline or the api yourself (each keeps its own licence): python-chess (GPL-3.0-or-later),
   PyTorch (BSD-3-Clause), Starlette (BSD-3-Clause), uvicorn (BSD-3-Clause), and for the browser tests Playwright (Apache-2.0).
 
-Maia-2 (https://github.com/CSSLab/maia2, MIT): optional alternative backend; its weights have no stated licence and are downloaded, not bundled.
 
 Lichess open database (https://database.lichess.org, CC0 1.0): the games the dataset positions come from.
 

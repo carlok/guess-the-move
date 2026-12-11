@@ -83,8 +83,8 @@ def test_build_positions_stores_by_elo_only_when_asked_and_only_with_maia_data()
 
 def test_the_anchors_flag_auto_none_and_a_list():
     assert resolve_anchors("auto", "maia3") == A.ANCHORS
-    assert resolve_anchors("auto", "maia2") == () and resolve_anchors("auto", "none") == ()
-    assert resolve_anchors("none", "maia3") == () and resolve_anchors("1500,1000,1500", "maia2") == (1000, 1500)
+    assert resolve_anchors("auto", "none") == ()
+    assert resolve_anchors("none", "maia3") == () and resolve_anchors("1500,1000,1500", "maia3") == (1000, 1500)
     assert resolve_anchors("1000,1200", "none") == (), "no Maia, no anchors"
     for bad in ("x", "1000", "1000,9999", "-5,1000"):
         with pytest.raises(ValueError):
